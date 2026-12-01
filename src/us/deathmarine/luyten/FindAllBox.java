@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Made UI fields and constructor parameters final.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import com.strobel.assembler.metadata.TypeDefinition;
@@ -49,23 +62,22 @@ public class FindAllBox extends JDialog {
 	private static final int MIN_WIDTH = 640;
 	private boolean searching;
 
-	private JButton findButton;
-	private JTextField textField;
-	private JCheckBox mcase;
-	private JCheckBox regex;
-	private JCheckBox wholew;
-	private JCheckBox classname;
-	private JList<String> list;
-	private JProgressBar progressBar;
+	private final JButton findButton;
+	private final JTextField textField;
+	private final JCheckBox mcase;
+	private final JCheckBox regex;
+	private final JCheckBox wholew;
+	private final JCheckBox classname;
+    private final JProgressBar progressBar;
 	boolean locked;
 
-	private JLabel statusLabel = new JLabel("");
+	private final JLabel statusLabel = new JLabel("");
 
-	private DefaultListModel<String> classesList = new DefaultListModel<String>();
+	private final DefaultListModel<String> classesList = new DefaultListModel<String>();
 
 	private Thread tmp_thread;
 
-	private MainWindow mainWindow;
+	private final MainWindow mainWindow;
 
 	public FindAllBox(final MainWindow mainWindow) {
 		this.setDefaultCloseOperation(HIDE_ON_CLOSE);
@@ -86,7 +98,7 @@ public class FindAllBox extends JDialog {
 
 		this.getRootPane().setDefaultButton(findButton);
 
-		list = new JList<String>(classesList);
+        JList<String> list = new JList<>(classesList);
 		list.setSelectionMode(ListSelectionModel.SINGLE_INTERVAL_SELECTION);
 		list.setLayoutOrientation(JList.VERTICAL_WRAP);
 		list.setVisibleRowCount(-1);
@@ -189,8 +201,9 @@ public class FindAllBox extends JDialog {
 			tmp_thread = new Thread() {
 				public void run() {
 					if (findButton.getText().equals("Stop")) {
-						if (tmp_thread != null)
+						if (tmp_thread != null)     {
 							tmp_thread.interrupt();
+							}
 						setStatus("Stopped.");
 						findButton.setText("Find");
 						locked = false;
@@ -295,10 +308,8 @@ public class FindAllBox extends JDialog {
 			a = a.toLowerCase();
 			b = b.toLowerCase();
 		}
-		if (b.contains(a))
-			return true;
-		return false;
-	}
+        return b.contains(a);
+    }
 
 	private void setHideOnEscapeButton() {
 		Action escapeAction = new AbstractAction() {

@@ -1,9 +1,23 @@
+/*
+ * Modified by Sodinger on 2026-11-26 / 2026-11-30:
+ * - Replaced the old Toolkit/ImageIcon window icon loading with LuytenTool.INSTANCE.getImage().
+ * - Reworked the bottom status bar into separate left/right panels with raised bevel borders and fixed preferred widths.
+ * - Switched jarsTabbedPane to SCROLL_TAB_LAYOUT and added a custom BasicTabbedPaneUI that hides the DEFAULT tab header.
+ * - Added Model.Tab components to jar tabs and adjusted duplicate-file open/close handling.
+ * - Made config/state fields final and cleaned up minor control-flow and null checks.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Toolkit;
+import java.awt.*;
 import java.awt.dnd.DropTarget;
 import java.awt.event.ActionEvent;
 import java.awt.event.ComponentAdapter;
@@ -20,6 +34,7 @@ import java.util.concurrent.Callable;
 
 import javax.swing.*;
 import javax.swing.border.BevelBorder;
+import javax.swing.border.MatteBorder;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
@@ -33,17 +48,17 @@ public class MainWindow extends JFrame {
 	private static final String TITLE = "Luyten";
 	private static final String DEFAULT_TAB = "#DEFAULT";
 
-	private JProgressBar bar;
-	private JLabel label;
+	private final JProgressBar bar;
+	private final JLabel label;
 	FindBox findBox;
 	private FindAllBox findAllBox;
-	private ConfigSaver configSaver;
-	private WindowPosition windowPosition;
-	private LuytenPreferences luytenPrefs;
-	private FileDialog fileDialog;
-	private FileSaver fileSaver;
-	private JTabbedPane jarsTabbedPane;
-	private Map<String, Model> jarModels;
+	private final ConfigSaver configSaver;
+	private final WindowPosition windowPosition;
+	private final LuytenPreferences luytenPrefs;
+	private final FileDialog fileDialog;
+	private final FileSaver fileSaver;
+	private final JTabbedPane jarsTabbedPane;
+	private final Map<String, Model> jarModels;
 	public MainMenuBar mainMenuBar;
 
 	public MainWindow(File fileFromCommandLine) {
@@ -51,7 +66,7 @@ public class MainWindow extends JFrame {
 		windowPosition = configSaver.getMainWindowPosition();
 		luytenPrefs = configSaver.getLuytenPreferences();
 
-		jarModels = new HashMap<String, Model>();
+		jarModels = new HashMap<>();
 		mainMenuBar = new MainMenuBar(this);
 		this.setJMenuBar(mainMenuBar);
 
@@ -60,58 +75,43 @@ public class MainWindow extends JFrame {
 		this.setShowFindAllBoxOnMainWindowFocus();
 		this.setQuitOnWindowClosing();
 		this.setTitle(TITLE);
-		this.setIconImage(new ImageIcon(
-				Toolkit.getDefaultToolkit().getImage(this.getClass().getResource("/resources/Luyten.png"))).getImage());
+		this.setIconImage(LuytenTool.INSTANCE.getImage("/resources/Luyten.png"));
+//		this.setIconImage(new ImageIcon(LuytenTool.LUYTEN_TOOL.getImage("/resources/Luyten.png")).getImage());
 
-		JPanel panel1 = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		// 左下区域
+		JPanel leftBottomPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
 		label = new JLabel();
 		label.setHorizontalAlignment(JLabel.LEFT);
-		panel1.setBorder(new BevelBorder(BevelBorder.LOWERED));
-		panel1.setPreferredSize(new Dimension(this.getWidth() / 2, 20));
-		panel1.add(label);
-
-		JPanel panel2 = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		
+		leftBottomPanel.setBorder(new BevelBorder(BevelBorder.RAISED));
+//		leftBottomPanel.setBorder(new MatteBorder(0, 0, 0, 0, Color.CYAN));
+		leftBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 2, 20));
+		leftBottomPanel.add(label);
+		// 右下区域
+		JPanel rightBottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
 		bar = new JProgressBar();
-
 		bar.setStringPainted(true);
 		bar.setOpaque(false);
 		bar.setVisible(false);
-		panel2.setPreferredSize(new Dimension(this.getWidth() / 3, 20));
-		panel2.add(bar);
+		rightBottomPanel.setBorder(new BevelBorder(BevelBorder.RAISED));
+		rightBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 3, 20));
+		rightBottomPanel.add(bar);
 
 		jarsTabbedPane = new JTabbedPane(SwingConstants.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
 		jarsTabbedPane.setUI(new BasicTabbedPaneUI() {
 			@Override
 			protected int calculateTabAreaHeight(int tab_placement, int run_count, int max_tab_height) {
-				if (jarsTabbedPane.indexOfTab(DEFAULT_TAB) == -1)
+				if (jarsTabbedPane.indexOfTab(DEFAULT_TAB) == -1) {
 					return super.calculateTabAreaHeight(tab_placement, run_count, max_tab_height);
-				else
+				} else {
 					return 0;
+				}
 			}
 		});
 		jarsTabbedPane.addTab(DEFAULT_TAB, new Model(this));
 		this.getContentPane().add(jarsTabbedPane);
 
-		JSplitPane spt = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel1, panel2) {
-			private static final long serialVersionUID = 2189946972124687305L;
-			private final int location = 400;
-
-			{
-				setDividerLocation(location);
-			}
-
-			@Override
-			public int getDividerLocation() {
-				return location;
-			}
-
-			@Override
-			public int getLastDividerLocation() {
-				return location;
-			}
-		};
-		spt.setBorder(new BevelBorder(BevelBorder.LOWERED));
-		spt.setPreferredSize(new Dimension(this.getWidth(), 24));
+		JSplitPane spt = this.createJSplitPane(leftBottomPanel, rightBottomPanel);
 		this.add(spt, BorderLayout.SOUTH);
 		Model jarModel = null;
 		if (fileFromCommandLine != null) {
@@ -138,7 +138,33 @@ public class MainWindow extends JFrame {
 			jarModel.startWarmUpThread();
 		}
 		
-		if(RecentFiles.load() > 0) mainMenuBar.updateRecentFiles();
+		if (RecentFiles.load() > 0) {
+			mainMenuBar.updateRecentFiles();
+		}
+	}
+
+	private JSplitPane createJSplitPane(JPanel panel1, JPanel panel2) {
+		JSplitPane spt = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel1, panel2) {
+			private static final long serialVersionUID = 2189946972124687305L;
+			private final int location = 400;
+
+			{
+				setDividerLocation(location);
+			}
+
+			@Override
+			public int getDividerLocation() {
+				return location;
+			}
+
+			@Override
+			public int getLastDividerLocation() {
+				return location;
+			}
+		};
+		spt.setBorder(new BevelBorder(BevelBorder.RAISED));
+		spt.setPreferredSize(new Dimension(this.getWidth(), 32));
+		return spt;
 	}
 
 	private void createDefaultTab() {
@@ -161,9 +187,15 @@ public class MainWindow extends JFrame {
 		// In case we open the same file again
 		// we remove the old entry to force a refresh
 		if (jarModels.containsKey(file.getAbsolutePath())) {
-			jarModels.remove(file.getAbsolutePath());
+			// 这3行，重复打开相同的文件，移除原打开的文件，关闭打开的文件
+//			jarModels.remove(file.getAbsolutePath());
+//			int index = jarsTabbedPane.indexOfTab(file.getName());
+//			jarsTabbedPane.remove(index);
+			
+			// 这3行，重复打开相同的文件，不会导致tab重复显示，不清空原先打开的文件
 			int index = jarsTabbedPane.indexOfTab(file.getName());
-			jarsTabbedPane.remove(index);
+			jarsTabbedPane.setSelectedIndex(index);
+			return new Model(this);
 		}
 
 		Model jarModel = new Model(this);
@@ -200,12 +232,13 @@ public class MainWindow extends JFrame {
 
 	public void onSaveAsMenu() {
 		RSyntaxTextArea pane = this.getSelectedModel().getCurrentTextArea();
-		if (pane == null)
+		if (pane == null) {
 			return;
+		}
 		String tabTitle = this.getSelectedModel().getCurrentTabTitle();
-		if (tabTitle == null)
+		if (tabTitle == null) {
 			return;
-
+		}
 		String recommendedFileName = tabTitle.replace(".class", ".java");
 		File selectedFile = fileDialog.doSaveDialog(recommendedFileName);
 		if (selectedFile != null) {
@@ -215,9 +248,9 @@ public class MainWindow extends JFrame {
 
 	public void onSaveAllMenu() {
 		File openedFile = this.getSelectedModel().getOpenedFile();
-		if (openedFile == null)
+		if (openedFile == null) {
 			return;
-
+		}
 		String fileName = openedFile.getName();
 		if (fileName.endsWith(".class")) {
 			fileName = fileName.replace(".class", ".java");
@@ -254,8 +287,9 @@ public class MainWindow extends JFrame {
 		try {
 			RSyntaxTextArea pane = this.getSelectedModel().getCurrentTextArea();
 			if (pane != null) {
-				if (findBox == null)
+				if (findBox == null) {
 					findBox = new FindBox(this);
+				}
 				findBox.showFindBox();
 			}
 		} catch (Exception e) {
@@ -265,8 +299,9 @@ public class MainWindow extends JFrame {
 
 	public void onFindAllMenu() {
 		try {
-			if (findAllBox == null)
+			if (findAllBox == null) {
 				findAllBox = new FindAllBox(this);
+			}
 			findAllBox.showFindBox();
 
 		} catch (Exception e) {
@@ -297,9 +332,9 @@ public class MainWindow extends JFrame {
 			bar.setVisible(true);
 			bar.setIndeterminate(true);
 			while (myCL != null) {
-				sb.append("ClassLoader: " + myCL + "\n");
-				for (Iterator<?> iter = list(myCL); iter.hasNext();) {
-					sb.append("\t" + iter.next() + "\n");
+				sb.append("ClassLoader: ").append(myCL).append("\n");
+				for (Iterator<?> iter = list(myCL); Objects.requireNonNull(iter).hasNext();) {
+					sb.append("\t").append(iter.next()).append("\n");
 				}
 				myCL = myCL.getParent();
 			}
@@ -331,15 +366,17 @@ public class MainWindow extends JFrame {
 		StringBuilder sb = new StringBuilder();
 		try {
 			BufferedReader reader = new BufferedReader(
-					new InputStreamReader(getClass().getResourceAsStream("/distfiles/Procyon.License.txt")));
+					new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream("/distfiles/Procyon.License.txt"))));
 			String line;
-			while ((line = reader.readLine()) != null)
+			while ((line = reader.readLine()) != null) {
 				sb.append(line).append("\n");
+			}
 			sb.append("\n\n\n\n\n");
 			reader = new BufferedReader(
-					new InputStreamReader(getClass().getResourceAsStream("/distfiles/RSyntaxTextArea.License.txt")));
-			while ((line = reader.readLine()) != null)
+					new InputStreamReader(Objects.requireNonNull(getClass().getResourceAsStream("/distfiles/RSyntaxTextArea.License.txt"))));
+			while ((line = reader.readLine()) != null) {
 				sb.append(line).append("\n");
+			}
 		} catch (IOException e) {
 			Luyten.showExceptionDialog("Exception!", e);
 		}
@@ -373,11 +410,11 @@ public class MainWindow extends JFrame {
 
 	public void onFileLoadEnded(File file, boolean isSuccess) {
 		try {
+			String title = TITLE;
 			if (file != null && isSuccess) {
-				this.setTitle(TITLE + " - " + file.getName());
-			} else {
-				this.setTitle(TITLE);
+				title = TITLE + " - " + file.getName();
 			}
+			this.setTitle(title);
 		} catch (Exception e) {
 			Luyten.showExceptionDialog("Exception!", e);
 		}
@@ -394,11 +431,11 @@ public class MainWindow extends JFrame {
 			final int x = (int) (center.width * 0.2);
 			final int y = (int) (center.height * 0.2);
 			this.setBounds(x, y, center.width, center.height);
-
 		} else if (windowPosition.isFullScreen()) {
 			int heightMinusTray = screenSize.height;
-			if (screenSize.height > 30)
+			if (screenSize.height > 30) {
 				heightMinusTray -= 30;
+			}
 			this.setBounds(0, 0, screenSize.width, heightMinusTray);
 			this.setExtendedState(JFrame.MAXIMIZED_BOTH);
 

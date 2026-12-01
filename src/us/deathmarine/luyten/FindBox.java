@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Only added the modification/attribution header; no functional change.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.Dimension;
@@ -32,9 +45,8 @@ public class FindBox extends JDialog {
 	JCheckBox wholew;
 	JCheckBox reverse;
 	JCheckBox wrap;
-	private JButton findButton;
-	JTextField textField;
-	private MainWindow mainWindow;
+    JTextField textField;
+	private final MainWindow mainWindow;
 
 	public void showFindBox() {
 		this.setVisible(true);
@@ -64,7 +76,7 @@ public class FindBox extends JDialog {
 		reverse = new JCheckBox("Search Backwards");
 		wrap = new JCheckBox("Wrap");
 
-		findButton = new JButton("Find");
+        JButton findButton = new JButton("Find");
 		findButton.addActionListener(new FindButton());
 		this.getRootPane().setDefaultButton(findButton);
 
@@ -129,13 +141,13 @@ public class FindBox extends JDialog {
 
 		@Override
 		public void actionPerformed(ActionEvent event) {
-			if (textField.getText().length() == 0)
+			if (textField.getText().isEmpty()) {
 				return;
-
+			}
 			RSyntaxTextArea pane = mainWindow.getSelectedModel().getCurrentTextArea();
-			if (pane == null)
+			if (pane == null) {
 				return;
-
+			}
 			SearchContext context = new SearchContext();
 			context.setSearchFor(textField.getText());
 			context.setMatchCase(mcase.isSelected());
@@ -205,11 +217,13 @@ public class FindBox extends JDialog {
 
 		@Override
 		public void actionPerformed(ActionEvent e) {
-			if (textField.getText().length() == 0)
+			if (textField.getText().isEmpty()) {
 				return;
+			}
 			RSyntaxTextArea pane = mainWindow.getSelectedModel().getCurrentTextArea();
-			if (pane == null)
+			if (pane == null) {
 				return;
+			}
 			SearchContext context = new SearchContext();
 			context.setSearchFor(textField.getText());
 			context.setMatchCase(mcase.isSelected());

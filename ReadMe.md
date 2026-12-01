@@ -4,6 +4,8 @@ Luyten
 Java Decompiler Gui for Procyon  
 Apache License, Version 2.0
 
+> 本项目为二次开发 Fork，版权归属、许可证与修改记录见下方「二次开发说明」。
+
 [![Releases](https://img.shields.io/github/downloads/deathmarine/luyten/total.svg)](https://github.com/deathmarine/Luyten/releases)
 ## Compilation
 *****
@@ -36,3 +38,54 @@ We use maven to handle our dependencies.
 &copy; 2012 Robert Futrell  
 [https://bobbylight.github.io/RSyntaxTextArea/](https://bobbylight.github.io/RSyntaxTextArea/)
 [All Rights Reserved](https://github.com/deathmarine/Luyten/blob/master/src/distfiles/RSyntaxTextArea.License.txt)
+
+## 二次开发说明
+*****
+
+本项目基于 [deathmarine/Luyten](https://github.com/deathmarine/Luyten) 进行二次开发，原始版权归 Deathmarine 所有，遵循 Apache License 2.0，详见 `license.txt`。
+
+- 当前维护者 / 二次开发者：`Sodinger`
+- 新增及修改部分版权：`Copyright (c) 2026, Sodinger`
+- 本项目许可证：Apache License 2.0（与上游保持一致；如需调整，请先确认上游 Apache 2.0 的署名与许可证义务仍然保留）
+- 第三方依赖声明：`THIRD-PARTY-NOTICES`
+- 上游原始许可证：`license.txt`
+
+### 修改记录
+> 按时间倒序记录本 fork 相对上游的变更。
+
+1. 2026-11-30：完善二次开发变更记录：为所有改动/新增文件补齐文件头说明，并细化 `MainWindow.java` 的窗口图标、状态栏、jar 标签页与字段 final 等记录；未激活 tab 按标题/组件生成稳定的浅色背景以便区分。
+2. 2026-11-29：优化标签页 UI：激活 tab 高亮、所有 tab 圆角、自定义图标 tab 组件并去掉黑色描边；修复 Windows 下误运行 `LuytenOsx` 导致的 `RuntimeException: Unimplemented`。
+3. 2026-11-26：完成二次开发基础改造：修改 artifactId/版本、升级 rsyntaxtextarea 与 Procyon 依赖、升级构建插件、编译级别调整为 1.8、新增 Maven 资源过滤与 `project-info.properties` 版本读取。
+4. 2026-11-26：品牌与界面调整：新增 Sodinger 图标资源、重做 About 对话框、更换树节点和 tab 图标、调整 MainWindow 状态栏与快捷键。
+
+### 修改源文件的标注规范
+根据 Apache License 2.0 第 4(b) 条，**每个被改动过的源文件都必须带有“已修改”的显著声明**。建议在每个改动文件的顶部加入如下注释块，并把占位符替换为实际信息：
+
+```java
+/*
+ * Modified by Sodinger on 2026-11-29:
+ * - <一句话说明本次修改，可列多条>
+ * - <例如：修复 Windows 下误调用 AppleJavaExtensions 导致 RuntimeException: Unimplemented>
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
+```
+
+对于**新增文件**，把首行改为：
+
+```java
+/*
+ * Created by Sodinger on 2026-11-29.
+ * Copyright (c) 2026, Sodinger.
+ * Licensed under the Apache License, Version 2.0.
+ */
+```
+
+实际示例可参见 `src/us/deathmarine/luyten/LuytenOsx.java`（修改文件）和 `src/us/deathmarine/luyten/SystemInfo.java`（新增文件）。

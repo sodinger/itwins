@@ -1,9 +1,19 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Rebuilt About dialog with Sodinger/Procyon images, runtime version, updated dependency info; changed shortcuts, added Legal menu and made fields final.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
-import java.awt.Cursor;
-import java.awt.Desktop;
-import java.awt.Font;
-import java.awt.Toolkit;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
@@ -17,21 +27,7 @@ import java.util.HashMap;
 import java.util.ListIterator;
 import java.util.Map;
 
-import javax.swing.AbstractAction;
-import javax.swing.AbstractButton;
-import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
-import javax.swing.ButtonModel;
-import javax.swing.JCheckBoxMenuItem;
-import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
-import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JRadioButtonMenuItem;
-import javax.swing.JTabbedPane;
-import javax.swing.KeyStroke;
+import javax.swing.*;
 import javax.swing.text.DefaultEditorKit;
 
 import com.strobel.Procyon;
@@ -68,8 +64,8 @@ public class MainMenuBar extends JMenuBar {
 	private JCheckBoxMenuItem filterOutInnerClassEntries;
 	private JCheckBoxMenuItem singleClickOpenEnabled;
 	private JCheckBoxMenuItem exitByEscEnabled;
-	private DecompilerSettings settings;
-	private LuytenPreferences luytenPrefs;
+	private final DecompilerSettings settings;
+	private final LuytenPreferences luytenPrefs;
 
 	public MainMenuBar(MainWindow mainWnd) {
 		this.mainWindow = mainWnd;
@@ -175,7 +171,11 @@ public class MainMenuBar extends JMenuBar {
 		
 		if (rfSaveNeeded) RecentFiles.save();
 	}
-	
+
+	/**
+	 * gou
+	 * @param fileMenu
+	 */
 	private void buildFileMenu(final JMenu fileMenu) {
 		fileMenu.removeAll();
 		JMenuItem menuItem = new JMenuItem("Open File...");
@@ -196,11 +196,12 @@ public class MainMenuBar extends JMenuBar {
 		menuItem.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
+				// 这里是什么？
 				JTabbedPane house = mainWindow.getSelectedModel().house;
 				
-				if (e.getModifiers() != 2 || house.getTabCount() == 0)
+				if (e.getModifiers() != Event.CTRL_MASK || house.getTabCount() == 0) {
 					mainWindow.onCloseFileMenu();
-				else {
+				} else {
 					mainWindow.getSelectedModel().closeOpenTab(house.getSelectedIndex());
 				}
 			}
@@ -210,7 +211,7 @@ public class MainMenuBar extends JMenuBar {
 
 		menuItem = new JMenuItem("Save As...");
 		menuItem.setAccelerator(
-				KeyStroke.getKeyStroke(KeyEvent.VK_E, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
+				KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -251,7 +252,7 @@ public class MainMenuBar extends JMenuBar {
 		// automatically
 		if (!Boolean.getBoolean("apple.laf.useScreenMenuBar")) {
 			menuItem = new JMenuItem("Exit");
-			menuItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F4, ActionEvent.ALT_MASK));
+			menuItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F4, InputEvent.ALT_MASK));
 			menuItem.addActionListener(new ActionListener() {
 				@Override
 				public void actionPerformed(ActionEvent e) {
@@ -262,6 +263,10 @@ public class MainMenuBar extends JMenuBar {
 		}
 	}
 
+	/**
+	 * 构建Edit菜单的子菜单
+	 * @param editMenu Edit菜单
+	 */
 	private void buildEditMenu(JMenu editMenu) {
 		editMenu.removeAll();
 		JMenuItem menuItem = new JMenuItem("Cut");
@@ -435,6 +440,9 @@ public class MainMenuBar extends JMenuBar {
 				}.start();
 			}
 		};
+		JMenuItem preferences = new JMenuItem("Preferences");
+		settingsMenu.add(preferences);
+		settingsMenu.addSeparator();
 		flattenSwitchBlocks = new JCheckBoxMenuItem("Flatten Switch Blocks");
 		flattenSwitchBlocks.setSelected(settings.getFlattenSwitchBlocks());
 		flattenSwitchBlocks.addActionListener(settingsChanged);
@@ -527,31 +535,81 @@ public class MainMenuBar extends JMenuBar {
 
 	private void buildHelpMenu(JMenu helpMenu) {
 		helpMenu.removeAll();
-		JMenuItem menuItem = new JMenuItem("Legal");
-		menuItem.addActionListener(new ActionListener() {
+		// Legal菜单
+		JMenuItem legalMenu = new JMenuItem("Legal");
+		legalMenu.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				mainWindow.onLegalMenu();
 			}
 		});
-		helpMenu.add(menuItem);
-		JMenu menuDebug = new JMenu("Debug");
-		menuItem = new JMenuItem("List JVM Classes");
-		menuItem.addActionListener(new ActionListener() {
+		helpMenu.add(legalMenu);
+		// Debug菜单
+		JMenu debugMenu = new JMenu("Debug");
+		JMenuItem debugChildMenu = new JMenuItem("List JVM Classes");
+		debugChildMenu.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
 				mainWindow.onListLoadedClasses();
 			}
 		});
-		menuDebug.add(menuItem);
-		helpMenu.add(menuDebug);
-		menuItem = new JMenuItem("About");
-		menuItem.addActionListener(new ActionListener() {
+		debugMenu.add(debugChildMenu);
+		helpMenu.add(debugMenu);
+		JMenuItem aboutMenu = new JMenuItem("About");
+		aboutMenu.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent event) {
 				JPanel pane = new JPanel();
 				pane.setLayout(new BoxLayout(pane, BoxLayout.PAGE_AXIS));
-				JLabel title = new JLabel("Luyten " + Luyten.getVersion());
+
+				ImageIcon sodingerIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/sodinger5.png"));
+				Image scaled = sodingerIcon.getImage().getScaledInstance(240, 60, Image.SCALE_AREA_AVERAGING);
+				JLabel sodingerLabel = new JLabel(new ImageIcon(scaled));
+				pane.add(sodingerLabel);
+				pane.add(new JLabel("Version: " + ProjectInfoTool.getVersion()));
+				// 分割线
+				JSeparator hLine = new JSeparator(SwingConstants.HORIZONTAL);
+				hLine.setPreferredSize(new Dimension(1, 1));
+				pane.add(hLine);
+				
+				// 关于Luyten
+				addAboutLuyten(pane);
+				JSeparator hLine2 = new JSeparator(SwingConstants.HORIZONTAL);
+				hLine2.setPreferredSize(new Dimension(1, 1));
+				pane.add(hLine2);
+				
+				pane.add(new JLabel("Powered By:"));
+				// 加载图片，建议放到resources下，用getResource读取（打包后也能读到）
+				ImageIcon procyonIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/procyon.png"));
+				JLabel procyonLabel = new JLabel(procyonIcon);
+				pane.add(procyonLabel);
+
+
+				String procyon = "https://bitbucket.org/mstrobel/procyon";
+				JLabel link = new JLabel("<HTML><FONT color=\"#000099\"><U>" + procyon + "</U></FONT></HTML>");
+				link.setCursor(new Cursor(Cursor.HAND_CURSOR));
+				link.addMouseListener(new LinkListener(procyon, link));
+				pane.add(link);
+				pane.add(new JLabel("Version: " + Procyon.version()));
+				pane.add(new JLabel("Copyright (c) 2015 Mike Strobel"));
+				String rsyntax = "https://github.com/bobbylight/RSyntaxTextArea";
+				link = new JLabel("<HTML><FONT color=\"#000099\"><U>" + rsyntax + "</U></FONT></HTML>");
+				link.setCursor(new Cursor(Cursor.HAND_CURSOR));
+				link.addMouseListener(new LinkListener(rsyntax, link));
+				pane.add(link);
+				pane.add(new JLabel("Version: 4.0.2"));
+				pane.add(new JLabel("Copyright (c) 2021, Robert Futrell"));
+				pane.add(new JLabel(" "));
+//				JOptionPane.showMessageDialog(null, pane);
+				JOptionPane.showMessageDialog(null, pane, "About", JOptionPane.PLAIN_MESSAGE);
+			}
+
+			/**
+			 * 添加关于Luyten的信息
+			 * @param pane
+			 */
+			private void addAboutLuyten(JPanel pane) {
+				JLabel title = new JLabel("Luyten 0.7.0 " + Luyten.getVersion());
 				title.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 18));
 				pane.add(title);
 				pane.add(new JLabel("by Deathmarine"));
@@ -561,31 +619,14 @@ public class MainMenuBar extends JMenuBar {
 				link.addMouseListener(new LinkListener(project, link));
 				pane.add(link);
 				pane.add(new JLabel("Contributions By:"));
-				pane.add(new JLabel("zerdei, toonetown, dstmath"));
-				pane.add(new JLabel("virustotalop, xtrafrancyz,"));
-				pane.add(new JLabel("mbax, quitten, mstrobel,"));
-				pane.add(new JLabel("FisheyLP, and Syquel"));
+				pane.add(new JLabel("zerdei, toonetown, dstmath, atayan,"));
+				pane.add(new JLabel("virustotalop, xtrafrancyz, vlsi, psytester,"));
+				pane.add(new JLabel("mbax, Quitten, mstrobel, talshalti, kasperkarlsson, "));
+				pane.add(new JLabel("FisheyLP, clevertension and Syquel"));
 				pane.add(new JLabel(" "));
-				pane.add(new JLabel("Powered By:"));
-				String procyon = "https://bitbucket.org/mstrobel/procyon";
-				link = new JLabel("<HTML><FONT color=\"#000099\"><U>" + procyon + "</U></FONT></HTML>");
-				link.setCursor(new Cursor(Cursor.HAND_CURSOR));
-				link.addMouseListener(new LinkListener(procyon, link));
-				pane.add(link);
-				pane.add(new JLabel("Version: " + Procyon.version()));
-				pane.add(new JLabel("(c) 2018 Mike Strobel"));
-				String rsyntax = "https://github.com/bobbylight/RSyntaxTextArea";
-				link = new JLabel("<HTML><FONT color=\"#000099\"><U>" + rsyntax + "</U></FONT></HTML>");
-				link.setCursor(new Cursor(Cursor.HAND_CURSOR));
-				link.addMouseListener(new LinkListener(rsyntax, link));
-				pane.add(link);
-				pane.add(new JLabel("Version: 3.0.2"));
-				pane.add(new JLabel("(c) 2019 Robert Futrell"));
-				pane.add(new JLabel(" "));
-				JOptionPane.showMessageDialog(null, pane);
 			}
 		});
-		helpMenu.add(menuItem);
+		helpMenu.add(aboutMenu);
 	}
 
 	private void populateSettingsFromSettingsMenu() {
@@ -614,8 +655,9 @@ public class MainMenuBar extends JMenuBar {
 			if (selectedLanguage != null) {
 				final Language language = languageLookup.get(selectedLanguage.getActionCommand());
 
-				if (language != null)
+				if (language != null) {
 					settings.setLanguage(language);
+				}
 			}
 
 			if (java.isSelected()) {
@@ -631,7 +673,7 @@ public class MainMenuBar extends JMenuBar {
 
 	private class ThemeAction extends AbstractAction {
 		private static final long serialVersionUID = -6618680171943723199L;
-		private String xml;
+		private final String xml;
 
 		public ThemeAction(String name, String xml) {
 			putValue(NAME, name);
@@ -645,7 +687,7 @@ public class MainMenuBar extends JMenuBar {
 		}
 	}
 
-	private class LinkListener extends MouseAdapter {
+	private static class LinkListener extends MouseAdapter {
 		String link;
 		JLabel label;
 

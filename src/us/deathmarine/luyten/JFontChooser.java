@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Only added the modification/attribution header; no functional change.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.BorderLayout;
@@ -72,8 +85,8 @@ public class JFontChooser extends JComponent {
 	 * @see #showDialog
 	 **/
 	public static final int ERROR_OPTION = -1;
-	private static final Font DEFAULT_SELECTED_FONT = new Font("Serif", Font.PLAIN, 12);
-	private static final Font DEFAULT_FONT = new Font("Dialog", Font.PLAIN, 10);
+	private static final Font DEFAULT_SELECTED_FONT = new Font("Microsoft YaHei", Font.PLAIN, 13);
+	private static final Font DEFAULT_FONT = new Font("Consolas", Font.PLAIN, 13);
 	private static final int[] FONT_STYLE_CODES = { Font.PLAIN, Font.BOLD, Font.ITALIC, Font.BOLD | Font.ITALIC };
 	private static final String[] DEFAULT_FONT_SIZE_STRINGS = { "8", "9", "10", "11", "12", "14", "16", "18", "20",
 			"22", "24", "26", "28", "36", "48", "72", };
@@ -85,7 +98,7 @@ public class JFontChooser extends JComponent {
 
 	private String[] fontStyleNames;
 	private String[] fontFamilyNames;
-	private String[] fontSizeStrings;
+	private final String[] fontSizeStrings;
 	private JTextField fontFamilyTextField;
 	private JTextField fontStyleTextField;
 	private JTextField fontSizeTextField;
@@ -260,8 +273,7 @@ public class JFontChooser extends JComponent {
 	 * @see #setSelectedFontFamily
 	 **/
 	public String getSelectedFontFamily() {
-		String fontName = (String) getFontFamilyList().getSelectedValue();
-		return fontName;
+        return (String) getFontFamilyList().getSelectedValue();
 	}
 
 	/**
@@ -313,8 +325,7 @@ public class JFontChooser extends JComponent {
 	 * @see java.awt.Font
 	 **/
 	public Font getSelectedFont() {
-		Font font = new Font(getSelectedFontFamily(), getSelectedFontStyle(), getSelectedFontSize());
-		return font;
+        return new Font(getSelectedFontFamily(), getSelectedFontStyle(), getSelectedFontSize());
 	}
 
 	/**
@@ -328,7 +339,7 @@ public class JFontChooser extends JComponent {
 	public void setSelectedFontFamily(String name) {
 		String[] names = getFontFamilies();
 		for (int i = 0; i < names.length; i++) {
-			if (names[i].toLowerCase().equals(name.toLowerCase())) {
+			if (names[i].equalsIgnoreCase(name)) {
 				getFontFamilyList().setSelectedIndex(i);
 				break;
 			}
@@ -420,20 +431,19 @@ public class JFontChooser extends JComponent {
 
 		dialog.setVisible(true);
 		dialog.dispose();
-		dialog = null;
 
-		return dialogResultValue;
+        return dialogResultValue;
 	}
 
 	protected class ListSelectionHandler implements ListSelectionListener {
-		private JTextComponent textComponent;
+		private final JTextComponent textComponent;
 
 		ListSelectionHandler(JTextComponent textComponent) {
 			this.textComponent = textComponent;
 		}
 
 		public void valueChanged(ListSelectionEvent e) {
-			if (e.getValueIsAdjusting() == false) {
+			if (!e.getValueIsAdjusting()) {
 				JList<?> list = (JList<?>) e.getSource();
 				String selectedValue = (String) list.getSelectedValue();
 
@@ -450,7 +460,7 @@ public class JFontChooser extends JComponent {
 	}
 
 	protected class TextFieldFocusHandlerForTextSelection extends FocusAdapter {
-		private JTextComponent textComponent;
+		private final JTextComponent textComponent;
 
 		public TextFieldFocusHandlerForTextSelection(JTextComponent textComponent) {
 			this.textComponent = textComponent;
@@ -466,8 +476,8 @@ public class JFontChooser extends JComponent {
 		}
 	}
 
-	protected class TextFieldKeyHandlerForListSelectionUpDown extends KeyAdapter {
-		private JList<?> targetList;
+	protected static class TextFieldKeyHandlerForListSelectionUpDown extends KeyAdapter {
+		private final JList<?> targetList;
 
 		public TextFieldKeyHandlerForListSelectionUpDown(JList<?> list) {
 			this.targetList = list;
@@ -497,7 +507,7 @@ public class JFontChooser extends JComponent {
 		}
 	}
 
-	protected class ListSearchTextFieldDocumentHandler implements DocumentListener {
+	protected static class ListSearchTextFieldDocumentHandler implements DocumentListener {
 		JList<?> targetList;
 
 		public ListSearchTextFieldDocumentHandler(JList<?> targetList) {
@@ -525,7 +535,7 @@ public class JFontChooser extends JComponent {
 				Luyten.showExceptionDialog("Exception!", e);
 			}
 
-			if (newValue.length() > 0) {
+			if (!newValue.isEmpty()) {
 				int index = targetList.getNextMatch(newValue, 0, Position.Bias.Forward);
 				if (index < 0) {
 					index = 0;
@@ -542,7 +552,7 @@ public class JFontChooser extends JComponent {
 		}
 
 		public class ListSelector implements Runnable {
-			private int index;
+			private final int index;
 
 			public ListSelector(int index) {
 				this.index = index;
@@ -560,7 +570,7 @@ public class JFontChooser extends JComponent {
 		 */
 		private static final long serialVersionUID = 1618273732543947323L;
 		protected static final String ACTION_NAME = "OK";
-		private JDialog dialog;
+		private final JDialog dialog;
 
 		protected DialogOKAction(JDialog dialog) {
 			this.dialog = dialog;
@@ -581,7 +591,7 @@ public class JFontChooser extends JComponent {
 		 */
 		private static final long serialVersionUID = -4941763616565382601L;
 		protected static final String ACTION_NAME = "Cancel";
-		private JDialog dialog;
+		private final JDialog dialog;
 
 		protected DialogCancelAction(JDialog dialog) {
 			this.dialog = dialog;

@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Added explicit UTF-8 charset handling via StandardCharsets.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.event.ActionEvent;
@@ -13,6 +26,7 @@ import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
@@ -44,8 +58,8 @@ import com.strobel.decompiler.languages.java.JavaFormattingOptions;
  */
 public class FileSaver {
 
-	private JProgressBar bar;
-	private JLabel label;
+	private final JProgressBar bar;
+	private final JLabel label;
 	private boolean cancel;
 	private boolean extracting;
 
@@ -63,8 +77,9 @@ public class FileSaver {
 		menu.add(item);
 		this.label.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent ev) {
-				if (SwingUtilities.isRightMouseButton(ev) && isExtracting())
+				if (SwingUtilities.isRightMouseButton(ev) && isExtracting()) {
 					menu.show(ev.getComponent(), ev.getX(), ev.getY());
+				}
 			}
 		});
 	}
@@ -77,7 +92,7 @@ public class FileSaver {
 				boolean isUnicodeEnabled = settings.isUnicodeOutputEnabled();
 				long time = System.currentTimeMillis();
 				try (FileOutputStream fos = new FileOutputStream(file);
-						OutputStreamWriter writer = isUnicodeEnabled ? new OutputStreamWriter(fos, "UTF-8")
+						OutputStreamWriter writer = isUnicodeEnabled ? new OutputStreamWriter(fos, StandardCharsets.UTF_8)
 								: new OutputStreamWriter(fos);
 						BufferedWriter bw = new BufferedWriter(writer);) {
 					label.setText("Extracting: " + file.getName());
@@ -140,7 +155,7 @@ public class FileSaver {
 				ZipOutputStream out = new ZipOutputStream(buffDest);) {
 			bar.setMinimum(0);
 			bar.setMaximum(jfile.size());
-			byte data[] = new byte[1024];
+			byte[] data = new byte[1024];
 			DecompilerSettings settings = cloneSettings();
 			LuytenTypeLoader typeLoader = new LuytenTypeLoader();
 			MetadataSystem metadataSystem = new MetadataSystem(typeLoader);
@@ -161,13 +176,14 @@ public class FileSaver {
 			}
 
 			Enumeration<JarEntry> ent = jfile.entries();
-			Set<String> history = new HashSet<String>();
+			Set<String> history = new HashSet<>();
 			int tick = 0;
 			while (ent.hasMoreElements() && !cancel) {
 				bar.setValue(++tick);
 				JarEntry entry = ent.nextElement();
-				if (!mass.contains(entry.getName()))
+				if (!mass.contains(entry.getName())) {
 					continue;
+				}
 				label.setText("Extracting: " + entry.getName());
 				bar.setVisible(true);
 				if (entry.getName().endsWith(".class")) {
@@ -185,7 +201,7 @@ public class FileSaver {
 							if ((type == null) || ((resolvedType = type.resolve()) == null)) {
 								throw new Exception("Unable to resolve type.");
 							}
-							Writer writer = isUnicodeEnabled ? new OutputStreamWriter(out, "UTF-8")
+							Writer writer = isUnicodeEnabled ? new OutputStreamWriter(out, StandardCharsets.UTF_8)
 									: new OutputStreamWriter(out);
 							PlainTextOutput plainTextOutput = new PlainTextOutput(writer);
 							plainTextOutput.setUnicodeOutputEnabled(isUnicodeEnabled);
@@ -201,8 +217,9 @@ public class FileSaver {
 				} else {
 					try {
 						JarEntry etn = new JarEntry(entry.getName());
-						if (entry.getName().endsWith(".java"))
+						if (entry.getName().endsWith(".java")) {
 							etn = new JarEntry(entry.getName().replace(".java", ".src.java"));
+						}
 						if (history.add(etn.getName())) {
 							out.putNextEntry(etn);
 							try {
@@ -254,7 +271,7 @@ public class FileSaver {
 
 		System.out.println("[SaveAll]: " + inFile.getName() + " -> " + outFile.getName());
 		try (FileOutputStream fos = new FileOutputStream(outFile);
-				OutputStreamWriter writer = isUnicodeEnabled ? new OutputStreamWriter(fos, "UTF-8")
+				OutputStreamWriter writer = isUnicodeEnabled ? new OutputStreamWriter(fos, StandardCharsets.UTF_8)
 						: new OutputStreamWriter(fos);
 				BufferedWriter bw = new BufferedWriter(writer);) {
 			bw.write(decompiledSource);
@@ -266,7 +283,7 @@ public class FileSaver {
 		try (FileInputStream in = new FileInputStream(inFile); FileOutputStream out = new FileOutputStream(outFile);) {
 			System.out.println("[SaveAll]: " + inFile.getName() + " -> " + outFile.getName());
 
-			byte data[] = new byte[1024];
+			byte[] data = new byte[1024];
 			int count;
 			while ((count = in.read(data, 0, 1024)) != -1) {
 				out.write(data, 0, count);
@@ -326,8 +343,9 @@ public class FileSaver {
 		long hour =  ((lap / 60) / 60);
 		long min = ((lap - (hour * 60 * 60)) / 60);
 		long sec = ((lap - (hour * 60 * 60) - (min * 60)));
-		if (hour > 0)
+		if (hour > 0) {
 			sb.append("Hour:").append(hour).append(" ");
+		}
 		sb.append("Min(s): ").append(min).append(" Sec: ").append(sec);
 		return sb.toString();
 	}

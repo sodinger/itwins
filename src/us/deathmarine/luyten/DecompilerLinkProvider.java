@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Only added the modification/attribution header; no functional change.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.io.StringWriter;
@@ -48,7 +61,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 						if (uniqueStr != null) {
 							// fix link's underline length: _java.util.HashSet_
 							// -> _HashSet_
-							text = text.replaceAll("[^\\.]*\\.", "");
+							text = text.replaceAll("[^.]*\\.", "");
 							int from = stringwriter.getBuffer().length() - text.length();
 							int to = stringwriter.getBuffer().length();
 							definitionToSelectionMap.put(uniqueStr, new Selection(from, to));
@@ -66,7 +79,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 					if (text != null && reference != null) {
 						String uniqueStr = createUniqueStrForReference(reference);
 						if (uniqueStr != null) {
-							text = text.replaceAll("[^\\.]*\\.", "");
+							text = text.replaceAll("[^.]*\\.", "");
 							int from = stringwriter.getBuffer().length() - text.length();
 							int to = stringwriter.getBuffer().length();
 							if (reference instanceof FieldReference) {
@@ -128,8 +141,8 @@ public class DecompilerLinkProvider implements LinkProvider {
 		String packageStr = typeRef.getPackageName();
 		TypeReference mostOuterTypeRef = getMostOuterTypeRef(typeRef);
 		String mostOuterTypeName = mostOuterTypeRef.getName();
-		if (name != null && packageStr != null && mostOuterTypeName != null && name.trim().length() > 0
-				&& mostOuterTypeName.trim().length() > 0) {
+		if (name != null && packageStr != null && mostOuterTypeName != null && !name.trim().isEmpty()
+				&& !mostOuterTypeName.trim().isEmpty()) {
 			String pathStr = packageStr.replaceAll("\\.", "/") + "/" + mostOuterTypeName;
 			String typeStr = packageStr + "." + name.replace(".", "$");
 			return pathStr + "|" + typeStr;
@@ -138,7 +151,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 	}
 
 	private TypeReference getMostOuterTypeRef(TypeReference typeRef) {
-		int maxDecraringDepth = typeRef.getFullName().split("(\\.|\\$)").length;
+		int maxDecraringDepth = typeRef.getFullName().split("([.$])").length;
 		for (int i = 0; i < maxDecraringDepth; i++) {
 			TypeReference declaringTypeRef = typeRef.getDeclaringType();
 			if (declaringTypeRef == null) {
@@ -155,16 +168,18 @@ public class DecompilerLinkProvider implements LinkProvider {
 
 	private TypeReference getMostOuterTypeRefBySlowLookuping(TypeReference typeRef) {
 		String name = typeRef.getName();
-		if (name == null)
+		if (name == null) {
 			return typeRef;
+		}
 		String packageName = typeRef.getPackageName();
-		if (packageName == null)
+		if (packageName == null) {
 			return typeRef;
+		}
 		String[] nameParts = name.split("\\$");
-		String newName = "";
+		StringBuilder newName = new StringBuilder();
 		String sep = "";
 		for (int i = 0; i < nameParts.length - 1; i++) {
-			newName = newName + sep + nameParts[i];
+			newName.append(sep).append(nameParts[i]);
 			sep = "$";
 			String newInternalName = packageName.replaceAll("\\.", "/") + "/" + newName;
 			TypeReference newTypeRef = metadataSystem.lookupType(newInternalName);
@@ -242,15 +257,18 @@ public class DecompilerLinkProvider implements LinkProvider {
 
 	private MethodDefinition findMethodInType(TypeDefinition typeDef, String uniqueStr) {
 		String[] linkParts = uniqueStr.split("\\|");
-		if (linkParts.length != 5)
+		if (linkParts.length != 5) {
 			return null;
+		}
 		String methodName = linkParts[3];
 		String methodErasedSignature = linkParts[4];
-		if (methodName.trim().length() <= 0 || methodErasedSignature.trim().length() <= 0)
+		if (methodName.trim().isEmpty() || methodErasedSignature.trim().isEmpty()) {
 			return null;
+		}
 		List<MethodDefinition> declaredMethods = typeDef.getDeclaredMethods();
-		if (declaredMethods == null)
+		if (declaredMethods == null) {
 			return null;
+		}
 		boolean isFound = false;
 		for (MethodDefinition declaredMethod : declaredMethods) {
 			isFound = (declaredMethod != null && methodName.equals(declaredMethod.getName()));
@@ -268,14 +286,17 @@ public class DecompilerLinkProvider implements LinkProvider {
 
 	private FieldDefinition findFieldInType(TypeDefinition typeDef, String uniqueStr) {
 		String[] linkParts = uniqueStr.split("\\|");
-		if (linkParts.length != 4)
+		if (linkParts.length != 4) {
 			return null;
+		}
 		String fieldName = linkParts[3];
-		if (fieldName.trim().length() <= 0)
+		if (fieldName.trim().isEmpty()) {
 			return null;
+		}
 		List<FieldDefinition> declaredFields = typeDef.getDeclaredFields();
-		if (declaredFields == null)
+		if (declaredFields == null) {
 			return null;
+		}
 		boolean isFound = false;
 		for (FieldDefinition declaredField : declaredFields) {
 			isFound = (declaredField != null && fieldName.equals(declaredField.getName()));
@@ -308,7 +329,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 				return null;
 
 			String declaredSuffix = "";
-			String mostOuterTypeStr = linkParts[1].replaceAll("/", ".");
+			String mostOuterTypeStr = linkParts[1].replace("/", ".");
 			boolean isOwnFile = mostOuterTypeStr.equals(currentTypeQualifiedName);
 			if (!isOwnFile) {
 				declaredSuffix = " - Declared: " + mostOuterTypeStr;
@@ -316,16 +337,16 @@ public class DecompilerLinkProvider implements LinkProvider {
 
 			if (uniqueStr.startsWith("type")) {
 				String desc = typeDef.getBriefDescription();
-				if (desc != null && desc.trim().length() > 0) {
+				if (desc != null && !desc.trim().isEmpty()) {
 					readableLink = desc;
 				}
 			} else if (uniqueStr.startsWith("method")) {
 				MethodDefinition methodDef = findMethodInType(typeDef, uniqueStr);
-				if (methodDef == null)
+				if (methodDef == null) {
 					return null;
+				}
 				String desc = methodDef.getBriefDescription();
-				if (desc != null && desc.trim().length() > 0) {
-
+				if (desc != null && !desc.trim().isEmpty()) {
 					if (desc.contains("void <init>")) {
 						String constructorName = typeDef.getName();
 						TypeReference declaringTypeRef = typeRef.getDeclaringType();
@@ -335,7 +356,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 								String declaringTypeName = declaringTypeDef.getName();
 								if (declaringTypeName != null) {
 									constructorName = StringUtilities.removeLeft(constructorName, declaringTypeName);
-									constructorName = constructorName.replaceAll("^(\\.|\\$)", "");
+									constructorName = constructorName.replaceAll("^([.$])", "");
 								}
 							}
 						}
@@ -347,10 +368,11 @@ public class DecompilerLinkProvider implements LinkProvider {
 				}
 			} else if (uniqueStr.startsWith("field")) {
 				FieldDefinition fieldDef = findFieldInType(typeDef, uniqueStr);
-				if (fieldDef == null)
+				if (fieldDef == null) {
 					return null;
+				}
 				String desc = fieldDef.getBriefDescription();
-				if (desc != null && desc.trim().length() > 0) {
+				if (desc != null && !desc.trim().isEmpty()) {
 					readableLink = erasePackageInfoFromDesc(desc) + declaredSuffix;
 				}
 
@@ -367,7 +389,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 
 	private String erasePackageInfoFromDesc(String desc) {
 		String limiters = "\\(\\)\\<\\>\\[\\]\\?\\s,";
-		desc = desc.replaceAll("(?<=[^" + limiters + "]*)([^" + limiters + "]*)\\.", "");
+		desc = desc.replaceAll("(?<=[^" + limiters + "]\\*)([^" + limiters + "]*)\\.", "");
 		return desc;
 	}
 

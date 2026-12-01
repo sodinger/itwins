@@ -1,17 +1,30 @@
+/*
+ * Modified by Sodinger on 2026-11-26 / 2026-11-29 / 2026-11-30:
+ * - Highlight the active tab with a conspicuous background and foreground color.
+ * - Draw rounded corners for every open tab via a custom TabbedPaneUI.
+ * - Remove the tab border painting to avoid a dark outline.
+ * - Added a custom tab component with JAR/close icons and SCROLL_TAB_LAYOUT.
+ * - Assign deterministic pastel background colors to inactive tabs for distinction.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
-import java.awt.Component;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.Toolkit;
+import java.awt.*;
 import java.awt.event.*;
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringWriter;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -27,20 +40,7 @@ import java.util.concurrent.Callable;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import javax.swing.AbstractAction;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JProgressBar;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTabbedPane;
-import javax.swing.JTree;
-import javax.swing.KeyStroke;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.event.TreeExpansionEvent;
@@ -50,6 +50,7 @@ import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
+import javax.swing.plaf.basic.BasicTabbedPaneUI;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.RTextScrollPane;
@@ -73,32 +74,33 @@ public class Model extends JSplitPane {
 
 	private static final long MAX_JAR_FILE_SIZE_BYTES = 10_000_000_000L;
 	private static final long MAX_UNPACKED_FILE_SIZE_BYTES = 10_000_000L;
+	private static final Color ACTIVE_TAB_BACKGROUND = new Color(33, 150, 243);
+	private static final Color ACTIVE_TAB_FOREGROUND = Color.BLACK;
 
-	private static LuytenTypeLoader typeLoader = new LuytenTypeLoader();
+	private static final LuytenTypeLoader typeLoader = new LuytenTypeLoader();
 	public static MetadataSystem metadataSystem = new MetadataSystem(typeLoader);
 
-	private JTree tree;
+	private final JTree tree;
 	public JTabbedPane house;
 	private File file;
-	private DecompilerSettings settings;
-	private DecompilationOptions decompilationOptions;
+	private final DecompilerSettings settings;
+	private final DecompilationOptions decompilationOptions;
 	private Theme theme;
-	private MainWindow mainWindow;
-	private JProgressBar bar;
+	private final MainWindow mainWindow;
+	private final JProgressBar bar;
 	private JLabel label;
-	private HashSet<OpenFile> hmap = new HashSet<OpenFile>();
+	private final Set<OpenFile> hmap = new HashSet<>();
 	private Set<String> treeExpansionState;
 	private boolean open = false;
 	private State state;
-	private ConfigSaver configSaver;
-	private LuytenPreferences luytenPrefs;
+    private final LuytenPreferences luytenPrefs;
 
 	public Model(MainWindow mainWindow) {
 		this.mainWindow = mainWindow;
 		this.bar = mainWindow.getBar();
 		this.setLabel(mainWindow.getLabel());
 
-		configSaver = ConfigSaver.getLoadedInstance();
+        ConfigSaver configSaver = ConfigSaver.getLoadedInstance();
 		settings = configSaver.getDecompilerSettings();
 		luytenPrefs = configSaver.getLuytenPreferences();
 
@@ -132,13 +134,14 @@ public class Model extends JSplitPane {
 				}
 			}
 		});
-
-		JPanel panel2 = new JPanel();
-		panel2.setLayout(new BoxLayout(panel2, 1));
-		panel2.setBorder(BorderFactory.createTitledBorder("Structure"));
-		panel2.add(new JScrollPane(tree));
+		// 左侧包结构树区域
+		JPanel leftTreePanel = new JPanel();
+		leftTreePanel.setLayout(new BoxLayout(leftTreePanel, BoxLayout.Y_AXIS));
+		leftTreePanel.setBorder(BorderFactory.createTitledBorder("Structure"));
+		leftTreePanel.add(new JScrollPane(tree));
 
 		house = new JTabbedPane();
+		house.setUI(new RoundedTabbedPaneUI());
 		house.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
 		house.addChangeListener(new TabChangeListener());
 		house.addMouseListener(new MouseAdapter() {
@@ -163,14 +166,17 @@ public class Model extends JSplitPane {
 
 		});
 		
-		JPanel panel = new JPanel();
-		panel.setLayout(new BoxLayout(panel, 1));
-		panel.setBorder(BorderFactory.createTitledBorder("Code"));
-		panel.add(house);
+		// 右侧代码显示区域
+		JPanel rightCodePanel = new JPanel();
+		rightCodePanel.setLayout(new BoxLayout(rightCodePanel, BoxLayout.Y_AXIS));
+		rightCodePanel.setBorder(BorderFactory.createTitledBorder("Code"));
+//		rightCodePanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createMatteBorder(0, 0, 0, 0, Color.BLACK), "Code"));
+		rightCodePanel.add(house);
+		
 		this.setOrientation(JSplitPane.HORIZONTAL_SPLIT);
-		this.setDividerLocation(250 % mainWindow.getWidth());
-		this.setLeftComponent(panel2);
-		this.setRightComponent(panel);
+		this.setDividerLocation(400 % mainWindow.getWidth()); // 左侧树的宽度
+		this.setLeftComponent(leftTreePanel);
+		this.setRightComponent(rightCodePanel);
 
 		decompilationOptions = new DecompilationOptions();
 		decompilationOptions.setSettings(settings);
@@ -221,6 +227,7 @@ public class Model extends JSplitPane {
 					} else {
 						house.setSelectedIndex(index);
 					}
+					updateTabSelectionColors();
 					open.onAddedToScreen();
 				} catch (Exception e) {
 					Luyten.showExceptionDialog("Exception!", e);
@@ -233,24 +240,31 @@ public class Model extends JSplitPane {
 		RTextScrollPane co = (RTextScrollPane) house.getComponentAt(index);
 		RSyntaxTextArea pane = (RSyntaxTextArea) co.getViewport().getView();
 		OpenFile open = null;
-		for (OpenFile file : hmap)
-			if (pane.equals(file.textArea))
+		for (OpenFile file : hmap) {
+			if (pane.equals(file.textArea)) {
 				open = file;
-		if (open != null && hmap.contains(open))
+			}
+		}
+		if (open != null) {
 			hmap.remove(open);
+		}
 		house.remove(co);
-		if (open != null)
+		if (open != null) {
 			open.close();
+		}
 	}
 
 	private String getName(String path) {
-		if (path == null)
+		if (path == null) {
 			return "";
+		}
 		int i = path.lastIndexOf("/");
-		if (i == -1)
+		if (i == -1) {
 			i = path.lastIndexOf("\\");
-		if (i != -1)
+		}
+		if (i != -1) {
 			return path.substring(i + 1);
+		}
 		return path;
 	}
 
@@ -259,21 +273,21 @@ public class Model extends JSplitPane {
 		public void mousePressed(MouseEvent event) {
 			boolean isClickCountMatches = (event.getClickCount() == 1 && luytenPrefs.isSingleClickOpenEnabled())
 					|| (event.getClickCount() == 2 && !luytenPrefs.isSingleClickOpenEnabled());
-			if (!isClickCountMatches)
+			if (!isClickCountMatches) {
 				return;
-
-			if (!SwingUtilities.isLeftMouseButton(event))
+			}
+			if (!SwingUtilities.isLeftMouseButton(event)) {
 				return;
-
+			}
 			final TreePath trp = tree.getPathForLocation(event.getX(), event.getY());
-			if (trp == null)
+			if (trp == null) {
 				return;
-
+			}
 			Object lastPathComponent = trp.getLastPathComponent();
 			boolean isLeaf = (lastPathComponent instanceof TreeNode && ((TreeNode) lastPathComponent).isLeaf());
-			if (!isLeaf)
+			if (!isLeaf) {
 				return;
-
+			}
 			new Thread() {
 				public void run() {
 					openEntryByTreePath(trp);
@@ -313,7 +327,7 @@ public class Model extends JSplitPane {
 
 	public void openEntryByTreePath(TreePath trp) {
 		String name = "";
-		String path = "";
+		StringBuilder path = new StringBuilder();
 		try {
 			bar.setVisible(true);
 			if (trp.getPathCount() > 1) {
@@ -323,10 +337,10 @@ public class Model extends JSplitPane {
 					if (i == trp.getPathCount() - 1) {
 						name = userObject.getOriginalName();
 					} else {
-						path = path + userObject.getOriginalName() + "/";
+						path.append(userObject.getOriginalName()).append("/");
 					}
 				}
-				path = path + name;
+				path.append(name);
 
 				if (file.getName().endsWith(".jar") || file.getName().endsWith(".zip")) {
 					if (state == null) {
@@ -337,7 +351,7 @@ public class Model extends JSplitPane {
 						state = new State(file.getCanonicalPath(), file, jfile, jarLoader);
 					}
 
-					JarEntry entry = state.jarFile.getJarEntry(path);
+					JarEntry entry = state.jarFile.getJarEntry(path.toString());
 					if (entry == null) {
 						throw new FileEntryNotFoundException();
 					}
@@ -349,28 +363,28 @@ public class Model extends JSplitPane {
 						getLabel().setText("Extracting: " + name);
 						String internalName = StringUtilities.removeRight(entryName, ".class");
 						TypeReference type = metadataSystem.lookupType(internalName);
-						extractClassToTextPane(type, name, path, null);
+						extractClassToTextPane(type, name, path.toString(), null);
 					} else {
 						getLabel().setText("Opening: " + name);
 						try (InputStream in = state.jarFile.getInputStream(entry);) {
-							extractSimpleFileEntryToTextPane(in, name, path);
+							extractSimpleFileEntryToTextPane(in, name, path.toString());
 						}
 					}
 				}
 			} else {
 				name = file.getName();
-				path = file.getPath().replaceAll("\\\\", "/");
+				path = new StringBuilder(file.getPath().replaceAll("\\\\", "/"));
 				if (file.length() > MAX_UNPACKED_FILE_SIZE_BYTES) {
 					throw new TooLargeFileException(file.length());
 				}
 				if (name.endsWith(".class")) {
 					getLabel().setText("Extracting: " + name);
-					TypeReference type = metadataSystem.lookupType(path);
-					extractClassToTextPane(type, name, path, null);
+					TypeReference type = metadataSystem.lookupType(path.toString());
+					extractClassToTextPane(type, name, path.toString(), null);
 				} else {
 					getLabel().setText("Opening: " + name);
-					try (InputStream in = new FileInputStream(file);) {
-						extractSimpleFileEntryToTextPane(in, name, path);
+					try (InputStream in = Files.newInputStream(file.toPath());) {
+						extractSimpleFileEntryToTextPane(in, name, path.toString());
 					}
 				}
 			}
@@ -390,9 +404,9 @@ public class Model extends JSplitPane {
 		}
 	}
 
-	void extractClassToTextPane(TypeReference type, String tabTitle, String path, String navigatonLink)
+	void extractClassToTextPane(TypeReference type, String tabTitle, String path, String navigationLink)
 			throws Exception {
-		if (tabTitle == null || tabTitle.trim().length() < 1 || path == null) {
+		if (tabTitle == null || tabTitle.trim().isEmpty() || path == null) {
 			throw new FileEntryNotFoundException();
 		}
 		OpenFile sameTitledOpen = null;
@@ -403,7 +417,7 @@ public class Model extends JSplitPane {
 			}
 		}
 		if (sameTitledOpen != null && sameTitledOpen.isContentValid()) {
-			sameTitledOpen.setInitialNavigationLink(navigatonLink);
+			sameTitledOpen.setInitialNavigationLink(navigationLink);
 			addOrSwitchToTab(sameTitledOpen);
 			return;
 		}
@@ -420,7 +434,7 @@ public class Model extends JSplitPane {
 			sameTitledOpen.invalidateContent();
 			sameTitledOpen.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
 			sameTitledOpen.setType(resolvedType);
-			sameTitledOpen.setInitialNavigationLink(navigatonLink);
+			sameTitledOpen.setInitialNavigationLink(navigationLink);
 			sameTitledOpen.resetScrollPosition();
 			sameTitledOpen.decompile();
 			addOrSwitchToTab(sameTitledOpen);
@@ -428,7 +442,7 @@ public class Model extends JSplitPane {
 			OpenFile open = new OpenFile(tabTitle, path, getTheme(), mainWindow);
 			open.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
 			open.setType(resolvedType);
-			open.setInitialNavigationLink(navigatonLink);
+			open.setInitialNavigationLink(navigationLink);
 			open.decompile();
 			hmap.add(open);
 			addOrSwitchToTab(open);
@@ -437,7 +451,7 @@ public class Model extends JSplitPane {
 
 	public void extractSimpleFileEntryToTextPane(InputStream inputStream, String tabTitle, String path)
 			throws Exception {
-		if (inputStream == null || tabTitle == null || tabTitle.trim().length() < 1 || path == null) {
+		if (inputStream == null || tabTitle == null || tabTitle.trim().isEmpty() || path == null) {
 			throw new FileEntryNotFoundException();
 		}
 		OpenFile sameTitledOpen = null;
@@ -471,32 +485,38 @@ public class Model extends JSplitPane {
 		}
 
 		// guess binary or text
-		String extension = "." + tabTitle.replaceAll("^[^\\.]*$", "").replaceAll("[^\\.]*\\.", "");
+		String extension = "." + tabTitle.replaceAll("^[^.]*$", "").replaceAll("[^.]*\\.", "");
 		boolean isTextFile = (OpenFile.WELL_KNOWN_TEXT_FILE_EXTENSIONS.contains(extension)
 				|| nonprintableCharactersCount < sb.length() / 5);
 		if (!isTextFile) {
 			throw new FileIsBinaryException();
 		}
 
+//		if (sameTitledOpen != null) {    // 这个分支应该永远不进入
+//			sameTitledOpen.path = path;
+//			sameTitledOpen.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
+//			sameTitledOpen.resetScrollPosition();
+//			sameTitledOpen.setContent(sb.toString());
+//			addOrSwitchToTab(sameTitledOpen);
+//		} else {
+//			OpenFile open = new OpenFile(tabTitle, path, getTheme(), mainWindow);
+//			open.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
+//			open.setContent(sb.toString());
+//			hmap.add(open);
+//			addOrSwitchToTab(open);
+//		}
 		// open tab
-		if (sameTitledOpen != null) {
-			sameTitledOpen.path = path;
-			sameTitledOpen.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
-			sameTitledOpen.resetScrollPosition();
-			sameTitledOpen.setContent(sb.toString());
-			addOrSwitchToTab(sameTitledOpen);
-		} else {
-			OpenFile open = new OpenFile(tabTitle, path, getTheme(), mainWindow);
-			open.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
-			open.setContent(sb.toString());
-			hmap.add(open);
-			addOrSwitchToTab(open);
-		}
-	}
+        OpenFile open = new OpenFile(tabTitle, path, getTheme(), mainWindow);
+        open.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
+        open.setContent(sb.toString());
+        hmap.add(open);
+        addOrSwitchToTab(open);
+    }
 
 	private class TabChangeListener implements ChangeListener {
 		@Override
 		public void stateChanged(ChangeEvent e) {
+			updateTabSelectionColors();
 			int selectedIndex = house.getSelectedIndex();
 			if (selectedIndex < 0) {
 				return;
@@ -510,6 +530,16 @@ public class Model extends JSplitPane {
 					}
 
 				}
+			}
+		}
+	}
+
+	private void updateTabSelectionColors() {
+		int selectedIndex = house.getSelectedIndex();
+		for (int i = 0; i < house.getTabCount(); i++) {
+			Component tabComponent = house.getTabComponentAt(i);
+			if (tabComponent instanceof Tab) {
+				((Tab) tabComponent).setActive(i == selectedIndex);
 			}
 		}
 	}
@@ -558,7 +588,7 @@ public class Model extends JSplitPane {
 		return (selectedIndex >= 0 && selectedIndex == house.indexOfTab(title));
 	}
 
-	final class State implements AutoCloseable {
+	static final class State implements AutoCloseable {
 		private final String key;
 		private final File file;
 		final JarFile jarFile;
@@ -588,16 +618,55 @@ public class Model extends JSplitPane {
 		}
 	}
 
-	public static class Tab extends JPanel {
-		private JLabel tabTitle;
-		private JLabel closeButton = new JLabel(new ImageIcon(
-				Toolkit.getDefaultToolkit().getImage(this.getClass().getResource("/resources/icon_close.png"))));
+	private static class RoundedTabbedPaneUI extends BasicTabbedPaneUI {
+		@Override
+		protected void paintTabBackground(Graphics g, int tabPlacement, int tabIndex,
+				int x, int y, int w, int h, boolean isSelected) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			try {
+				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+				Color background = isSelected
+						? ACTIVE_TAB_BACKGROUND
+						: getInactiveTabBackground(tabIndex);
+				int arc = Math.min(12, Math.min(w, h));
+				g2.setColor(background);
+				g2.fillRoundRect(x, y, w, h, arc, arc);
+			} finally {
+				g2.dispose();
+			}
+		}
+
+		private Color getInactiveTabBackground(int tabIndex) {
+			Component component = tabPane.getComponentAt(tabIndex);
+			String title = tabPane.getTitleAt(tabIndex);
+			int seed = (title == null ? 0 : title.hashCode())
+					^ (component == null ? tabIndex : System.identityHashCode(component));
+			float hue = ((seed & 0x7fffffff) % 360) / 360f;
+			// 把 0.16f 改成 0.30f 会更鲜艳，0.93f 改成 0.88f 会更深一些
+			return Color.getHSBColor(hue, 0.16f, 0.93f);
+		}
+
+		@Override
+		protected void paintTabBorder(Graphics g, int tabPlacement, int tabIndex,
+				int x, int y, int w, int h, boolean isSelected) {
+			// 不绘制 tab 边框，避免出现黑色描边
+		}
+	}
+
+	static class Tab extends JPanel {
+		private final JLabel tabTitle;
+		// icon_close.png
+		private final JLabel closeButton = new JLabel(new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/icons8-cancel-16.png")));
 
 		public Tab(String title, final Callable<Void> onCloseTabAction) {
 			super(new GridBagLayout());
 			this.setOpaque(false);
+			this.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
 			this.tabTitle = new JLabel(title);
+			this.tabTitle.setIcon(new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/icons8-jar-16.png")));
 			this.createTab();
+			setActive(true);
+
 			closeButton.addMouseListener(new MouseAdapter() {
 				@Override
 				public void mouseClicked(MouseEvent e) {
@@ -610,6 +679,20 @@ public class Model extends JSplitPane {
 					}
 				}
 			});
+		}
+
+		/**
+		 * 设置tab激活颜色
+		 * @param active
+		 */
+		void setActive(boolean active) {
+			Color foreground = active
+					? ACTIVE_TAB_FOREGROUND
+					: UIManager.getColor("TabbedPane.foreground");
+			setForeground(foreground != null ? foreground : Color.DARK_GRAY);
+			tabTitle.setForeground(getForeground());
+			closeButton.setForeground(getForeground());
+			repaint();
 		}
 
 		public void createTab() {
@@ -648,21 +731,21 @@ public class Model extends JSplitPane {
 	}
 
 	public DefaultMutableTreeNode loadNodesByUserObj(DefaultMutableTreeNode node, List<TreeNodeUserObject> args) {
-		if (args.size() > 0) {
+		if (!args.isEmpty()) {
 			TreeNodeUserObject name = args.remove(0);
 			DefaultMutableTreeNode nod = getChild(node, name);
-			if (nod == null)
+			if (nod == null) {
 				nod = new DefaultMutableTreeNode(name);
+			}
 			node.add(loadNodesByUserObj(nod, args));
 		}
 		return node;
 	}
 
-	@SuppressWarnings("unchecked")
 	public DefaultMutableTreeNode getChild(DefaultMutableTreeNode node, TreeNodeUserObject name) {
-		Enumeration<DefaultMutableTreeNode> entry = node.children();
+		Enumeration<TreeNode> entry = node.children();
 		while (entry.hasMoreElements()) {
-			DefaultMutableTreeNode nods = entry.nextElement();
+			DefaultMutableTreeNode nods = (DefaultMutableTreeNode) entry.nextElement();
 			if (((TreeNodeUserObject) nods.getUserObject()).getOriginalName().equals(name.getOriginalName())) {
 				return nods;
 			}
@@ -671,8 +754,9 @@ public class Model extends JSplitPane {
 	}
 
 	public void loadFile(File file) {
-		if (open)
+		if (open) {
 			closeFile();
+		}
 		this.file = file;
 
 		RecentFiles.add(file.getAbsolutePath());
@@ -773,12 +857,14 @@ public class Model extends JSplitPane {
 	private void buildDirectoryTreeFromMass(List<String> mass) {
 		TreeNodeUserObject topNodeUserObject = new TreeNodeUserObject(getName(file.getName()));
 		DefaultMutableTreeNode top = new DefaultMutableTreeNode(topNodeUserObject);
-		List<String> sort = new ArrayList<String>();
+		List<String> sort = new ArrayList<>();
 		Collections.sort(mass, String.CASE_INSENSITIVE_ORDER);
-		for (String m : mass)
-			if (m.contains("META-INF") && !sort.contains(m))
+		for (String m : mass) {
+			if (m.contains("META-INF") && !sort.contains(m)) {
 				sort.add(m);
-		Set<String> set = new HashSet<String>();
+			}
+		}
+		Set<String> set = new HashSet<>();
 		for (String m : mass) {
 			if (m.contains("/")) {
 				set.add(m.substring(0, m.lastIndexOf("/") + 1));
@@ -791,13 +877,18 @@ public class Model extends JSplitPane {
 				return o2.split("/").length - o1.split("/").length;
 			}
 		});
-		for (String pack : packs)
-			for (String m : mass)
-				if (!m.contains("META-INF") && m.contains(pack) && !m.replace(pack, "").contains("/"))
+		for (String pack : packs) {
+			for (String m : mass) {
+				if (!m.contains("META-INF") && m.contains(pack) && !m.replace(pack, "").contains("/")) {
 					sort.add(m);
-		for (String m : mass)
-			if (!m.contains("META-INF") && !m.contains("/") && !sort.contains(m))
+				}
+			}
+		}
+		for (String m : mass) {
+			if (!m.contains("META-INF") && !m.contains("/") && !sort.contains(m)) {
 				sort.add(m);
+			}
+		}
 		for (String pack : sort) {
 			LinkedList<String> list = new LinkedList<String>(Arrays.asList(pack.split("/")));
 			loadNodesByNames(top, list);
@@ -816,9 +907,10 @@ public class Model extends JSplitPane {
 			// (assertion: mass does not contain null elements)
 			@Override
 			public int compare(String o1, String o2) {
-				int comp = o1.replaceAll("[^\\.]*\\.", "").compareTo(o2.replaceAll("[^\\.]*\\.", ""));
-				if (comp != 0)
+				int comp = o1.replaceAll("[^.]*\\.", "").compareTo(o2.replaceAll("[^.]*\\.", ""));
+				if (comp != 0) {
 					return comp;
+				}
 				return o1.compareTo(o2);
 			}
 		};
@@ -835,7 +927,7 @@ public class Model extends JSplitPane {
 				packages.put(packagePath, new TreeSet<String>(sortByFileExtensionsComparator));
 			}
 			packages.get(packagePath).add(packageEntry);
-			if (!entry.startsWith("META-INF") && packageRoot.trim().length() > 0
+			if (!entry.startsWith("META-INF") && !packageRoot.trim().isEmpty()
 					&& entry.matches(".*\\.(class|java|prop|properties)$")) {
 				classContainingPackageRoots.add(packageRoot);
 			}
@@ -859,7 +951,7 @@ public class Model extends JSplitPane {
 			if (classContainingPackageRoots.contains(packageRoot)) {
 				for (String entry : packages.get(packagePath)) {
 					ArrayList<TreeNodeUserObject> list = new ArrayList<>();
-					list.add(new TreeNodeUserObject(packagePath, packagePath.replaceAll("/", ".")));
+					list.add(new TreeNodeUserObject(packagePath, packagePath.replace("/", ".")));
 					list.add(new TreeNodeUserObject(entry));
 					loadNodesByUserObj(top, list);
 				}
@@ -870,7 +962,7 @@ public class Model extends JSplitPane {
 		for (String packagePath : packages.keySet()) {
 			String packageRoot = packagePath.replaceAll("/.*$", "");
 			if (!classContainingPackageRoots.contains(packageRoot) && !packagePath.startsWith("META-INF")
-					&& packagePath.length() > 0) {
+					&& !packagePath.isEmpty()) {
 				List<String> packagePathElements = Arrays.asList(packagePath.split("/"));
 				for (String entry : packages.get(packagePath)) {
 					ArrayList<String> list = new ArrayList<>(packagePathElements);
@@ -895,8 +987,9 @@ public class Model extends JSplitPane {
 	public void closeFile() {
 		for (OpenFile co : hmap) {
 			int pos = house.indexOfTab(co.name);
-			if (pos >= 0)
+			if (pos >= 0) {
 				house.remove(pos);
+			}
 			co.close();
 		}
 

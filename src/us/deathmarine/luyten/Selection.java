@@ -24,18 +24,20 @@ public class Selection implements Comparable<Selection> {
 
 	@Override
 	public boolean equals(Object obj) {
-		if (this == obj)
+		if (this == obj) {
 			return true;
-		if (obj == null)
+		}
+		if (obj == null) {
 			return false;
-		if (getClass() != obj.getClass())
+		}
+		if (getClass() != obj.getClass()) {
 			return false;
+		}
 		Selection other = (Selection) obj;
 		if (from == null) {
-			if (other.from != null)
-				return false;
-		} else if (!from.equals(other.from))
-			return false;
-		return true;
-	}
+            return other.from == null;
+		} else {
+			return from.equals(other.from);
+		}
+    }
 }

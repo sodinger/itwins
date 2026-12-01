@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Made mainWindow final and simplified loops/string handling.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.datatransfer.DataFlavor;
@@ -18,7 +31,7 @@ import java.util.List;
  * Drag-Drop (only MainWindow should be called from here)
  */
 public class DropListener implements DropTargetListener {
-	private MainWindow mainWindow;
+	private final MainWindow mainWindow;
 
 	public DropListener(MainWindow mainWindow) {
 		this.mainWindow = mainWindow;
@@ -51,38 +64,39 @@ public class DropListener implements DropTargetListener {
 		} else {
 			DataFlavor[] flavors = transferable.getTransferDataFlavors();
 			boolean handled = false;
-			for (int zz = 0; zz < flavors.length; zz++) {
-				if (flavors[zz].isRepresentationClassReader()) {
-					try {
-						Reader reader = flavors[zz].getReaderForText(transferable);
-						BufferedReader br = new BufferedReader(reader);
-						List<File> list = new ArrayList<File>();
-						String line = null;
-						while ((line = br.readLine()) != null) {
-							try {
-								if (new String("" + (char) 0).equals(line))
-									continue;
-								File file = new File(new URI(line));
-								list.add(file);
-							} catch (Exception ex) {
-								ex.printStackTrace();
-							}
-						}
-						if (list.size() > 1) {
-							event.rejectDrop();
-							return;
-						}
-						if (list.size() == 1) {
-							mainWindow.onFileDropped(list.get(0));
-						}
-						event.getDropTargetContext().dropComplete(true);
-						handled = true;
-					} catch (Exception e) {
-						e.printStackTrace();
-					}
-					break;
-				}
-			}
+            for (DataFlavor flavor : flavors) {
+                if (flavor.isRepresentationClassReader()) {
+                    try {
+                        Reader reader = flavor.getReaderForText(transferable);
+                        BufferedReader br = new BufferedReader(reader);
+                        List<File> list = new ArrayList<>();
+                        String line = null;
+                        while ((line = br.readLine()) != null) {
+                            try {
+                                if (("" + (char) 0).equals(line)) {
+                                    continue;
+                                }
+                                File file = new File(new URI(line));
+                                list.add(file);
+                            } catch (Exception ex) {
+                                ex.printStackTrace();
+                            }
+                        }
+                        if (list.size() > 1) {
+                            event.rejectDrop();
+                            return;
+                        }
+                        if (list.size() == 1) {
+                            mainWindow.onFileDropped(list.get(0));
+                        }
+                        event.getDropTargetContext().dropComplete(true);
+                        handled = true;
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                    break;
+                }
+            }
 			if (!handled) {
 				event.rejectDrop();
 			}

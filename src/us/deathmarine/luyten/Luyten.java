@@ -1,3 +1,17 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Commented out the old pom.properties version lookup;
+ * - reworked single-instance handling with AtomicReference, pendingFiles and a lockSocket shutdown hook.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.Cursor;
@@ -11,7 +25,6 @@ import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
-import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.List;
 import java.util.ArrayList;
@@ -48,7 +61,7 @@ public class Luyten {
 					if (lockSocket != null) {
 						lockSocket.close();
 					}
-				} catch (IOException e) {
+				} catch (IOException ignored) {
 				}
 			}
 		}));
@@ -169,18 +182,20 @@ public class Luyten {
 
 	public static String getVersion() {
 		String result = "";
-		try {
-			String line;
-			BufferedReader br = new BufferedReader(new InputStreamReader(
-					ClassLoader.getSystemResourceAsStream("META-INF/maven/us.deathmarine/luyten/pom.properties")));
-			while ((line = br.readLine()) != null) {
-				if (line.contains("version"))
-					result = line.split("=")[1];
-			}
-			br.close();
-		} catch (Exception e) {
-			return result;
-		}
+//		try {
+//			String line;
+//			BufferedReader br = new BufferedReader(new InputStreamReader(
+//                    Objects.requireNonNull(Luyten.class.getResourceAsStream("/resources/pom.properties"))));
+//			while ((line = br.readLine()) != null) {
+//				if (line.contains("version")) {
+//					result = line.split("=")[1];
+//					break;
+//				}
+//			}
+//			br.close();
+//		} catch (Exception e) {
+//			e.printStackTrace();
+//		}
 		return result;
 
 	}
@@ -188,10 +203,8 @@ public class Luyten {
 	/**
 	 * Method allows for users to copy the stacktrace for reporting any issues.
 	 * Add Cool Hyperlink Enhanced for mouse users.
-	 * 
-	 * @param message
-	 * @param e
-	 */
+	 *
+     */
 	public static void showExceptionDialog(String message, Exception e) {
 		StringWriter sw = new StringWriter();
 		PrintWriter pw = new PrintWriter(sw);
@@ -215,6 +228,43 @@ public class Luyten {
 			pane.add(new JLabel(message));
 		}
 		pane.add(new JLabel(" \n")); // Whitespace
+		JScrollPane scroll = getScroll(stacktrace);
+		scroll.setBorder(new CompoundBorder(BorderFactory.createTitledBorder("Stacktrace"),
+				new BevelBorder(BevelBorder.LOWERED)));
+		pane.add(scroll);
+		final JLabel link = getLink();
+		pane.add(link);
+		JOptionPane.showMessageDialog(null, pane, "Error!", JOptionPane.ERROR_MESSAGE);
+	}
+
+	private static JLabel getLink() {
+		final String issue = "https://github.com/deathmarine/Luyten/issues";
+		final JLabel link = new JLabel("<HTML>Submit to <FONT color=\"#000099\"><U>" + issue + "</U></FONT></HTML>");
+		link.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		link.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				try {
+					Desktop.getDesktop().browse(new URI(issue));
+				} catch (Exception e1) {
+					e1.printStackTrace();
+				}
+			}
+
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				link.setText("<HTML>Submit to <FONT color=\"#00aa99\"><U>" + issue + "</U></FONT></HTML>");
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				link.setText("<HTML>Submit to <FONT color=\"#000099\"><U>" + issue + "</U></FONT></HTML>");
+			}
+		});
+		return link;
+	}
+
+	private static JScrollPane getScroll(String stacktrace) {
 		final JTextArea exception = new JTextArea(25, 100);
 		exception.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
 		exception.setText(stacktrace);
@@ -243,34 +293,6 @@ public class Luyten {
 				}
 			}
 		});
-		JScrollPane scroll = new JScrollPane(exception);
-		scroll.setBorder(new CompoundBorder(BorderFactory.createTitledBorder("Stacktrace"),
-				new BevelBorder(BevelBorder.LOWERED)));
-		pane.add(scroll);
-		final String issue = "https://github.com/deathmarine/Luyten/issues";
-		final JLabel link = new JLabel("<HTML>Submit to <FONT color=\"#000099\"><U>" + issue + "</U></FONT></HTML>");
-		link.setCursor(new Cursor(Cursor.HAND_CURSOR));
-		link.addMouseListener(new MouseAdapter() {
-			@Override
-			public void mouseClicked(MouseEvent e) {
-				try {
-					Desktop.getDesktop().browse(new URI(issue));
-				} catch (Exception e1) {
-					e1.printStackTrace();
-				}
-			}
-
-			@Override
-			public void mouseEntered(MouseEvent e) {
-				link.setText("<HTML>Submit to <FONT color=\"#00aa99\"><U>" + issue + "</U></FONT></HTML>");
-			}
-
-			@Override
-			public void mouseExited(MouseEvent e) {
-				link.setText("<HTML>Submit to <FONT color=\"#000099\"><U>" + issue + "</U></FONT></HTML>");
-			}
-		});
-		pane.add(link);
-		JOptionPane.showMessageDialog(null, pane, "Error!", JOptionPane.ERROR_MESSAGE);
+        return new JScrollPane(exception);
 	}
 }

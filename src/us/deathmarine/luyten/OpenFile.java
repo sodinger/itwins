@@ -1,10 +1,6 @@
 package us.deathmarine.luyten;
 
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Font;
-import java.awt.Panel;
-import java.awt.Rectangle;
+import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.AdjustmentEvent;
@@ -55,8 +51,8 @@ public class OpenFile implements SyntaxConstants {
 
 	// navigation links
 	private TreeMap<Selection, String> selectionToUniqueStrTreeMap = new TreeMap<>();
-	private Map<String, Boolean> isNavigableCache = new ConcurrentHashMap<>();
-	private Map<String, String> readableLinksCache = new ConcurrentHashMap<>();
+	private final Map<String, Boolean> isNavigableCache = new ConcurrentHashMap<>();
+	private final Map<String, String> readableLinksCache = new ConcurrentHashMap<>();
 
 	private volatile boolean isContentValid = false;
 	private volatile boolean isNavigationLinksValid = false;
@@ -73,9 +69,8 @@ public class OpenFile implements SyntaxConstants {
 	RSyntaxTextArea textArea;
 	String name;
 	String path;
-	
-	private ConfigSaver configSaver;
-	private LuytenPreferences luytenPrefs;
+
+    private final LuytenPreferences luytenPrefs;
 
 	// decompiler and type references (not needed for text files)
 	private MetadataSystem metadataSystem;
@@ -88,7 +83,7 @@ public class OpenFile implements SyntaxConstants {
 		this.path = path;
 		this.mainWindow = mainWindow;
 
-		configSaver = ConfigSaver.getLoadedInstance();
+        ConfigSaver configSaver = ConfigSaver.getLoadedInstance();
 		luytenPrefs = configSaver.getLuytenPreferences();
 		
 		textArea = new RSyntaxTextArea(25, 70);
@@ -100,74 +95,59 @@ public class OpenFile implements SyntaxConstants {
 		textArea.setAntiAliasingEnabled(true);
 		textArea.setCodeFoldingEnabled(true);
 		
-		if (name.toLowerCase().endsWith(".class") || name.toLowerCase().endsWith(".java"))
+		if (name.toLowerCase().endsWith(".class") || name.toLowerCase().endsWith(".java")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JAVA);
-		else if (name.toLowerCase().endsWith(".xml") || name.toLowerCase().endsWith(".rss")
-				|| name.toLowerCase().endsWith(".project") || name.toLowerCase().endsWith(".classpath"))
+		} else if (name.toLowerCase().endsWith(".xml") || name.toLowerCase().endsWith(".rss")
+				|| name.toLowerCase().endsWith(".project") || name.toLowerCase().endsWith(".classpath")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_XML);
-		else if (name.toLowerCase().endsWith(".h") || name.toLowerCase().endsWith(".c"))
+		} else if (name.toLowerCase().endsWith(".h") || name.toLowerCase().endsWith(".c")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_C);
-		else if (name.toLowerCase().endsWith(".cpp"))
+		} else if (name.toLowerCase().endsWith(".cpp")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_CPLUSPLUS);
-		else if (name.toLowerCase().endsWith(".sql"))
+		} else if (name.toLowerCase().endsWith(".sql")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_SQL);
-		else if (name.toLowerCase().endsWith(".js"))
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JAVASCRIPT);
-		else if (name.toLowerCase().endsWith(".php") || name.toLowerCase().endsWith(".php5")
-				|| name.toLowerCase().endsWith(".phtml"))
+		} else if (name.toLowerCase().endsWith(".php") || name.toLowerCase().endsWith(".php5")
+				|| name.toLowerCase().endsWith(".phtml")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PHP);
-		else if (name.toLowerCase().endsWith(".html") || name.toLowerCase().endsWith(".htm")
-				|| name.toLowerCase().endsWith(".xhtm") || name.toLowerCase().endsWith(".xhtml"))
+		} else if (name.toLowerCase().endsWith(".html") || name.toLowerCase().endsWith(".htm")
+				|| name.toLowerCase().endsWith(".xhtm") || name.toLowerCase().endsWith(".xhtml")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_HTML);
-		else if (name.toLowerCase().endsWith(".js"))
+		} else if (name.toLowerCase().endsWith(".js")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JAVASCRIPT);
-		else if (name.toLowerCase().endsWith(".lua"))
+		} else if (name.toLowerCase().endsWith(".lua")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_LUA);
-		else if (name.toLowerCase().endsWith(".bat"))
+		} else if (name.toLowerCase().endsWith(".bat")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_WINDOWS_BATCH);
-		else if (name.toLowerCase().endsWith(".pl"))
+		} else if (name.toLowerCase().endsWith(".pl")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PERL);
-		else if (name.toLowerCase().endsWith(".sh"))
+		} else if (name.toLowerCase().endsWith(".sh")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_UNIX_SHELL);
-		else if (name.toLowerCase().endsWith(".css"))
+		} else if (name.toLowerCase().endsWith(".css")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_CSS);
-		else if (name.toLowerCase().endsWith(".json"))
+		} else if (name.toLowerCase().endsWith(".json")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JSON);
-		else if (name.toLowerCase().endsWith(".ini"))
+		} else if (name.toLowerCase().endsWith(".ini")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_INI);
-		else if (name.toLowerCase().endsWith(".yaml") || name.toLowerCase().endsWith(".yml"))
+		} else if (name.toLowerCase().endsWith(".yaml") || name.toLowerCase().endsWith(".yml")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_YAML);
-		else if (name.toLowerCase().endsWith(".rb"))
+		} else if (name.toLowerCase().endsWith(".rb")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_RUBY);
-		else if (name.toLowerCase().endsWith(".make") || name.toLowerCase().endsWith(".mak"))
+		} else if (name.toLowerCase().endsWith(".make") || name.toLowerCase().endsWith(".mak")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_MAKEFILE);
-		else if (name.toLowerCase().endsWith(".py"))
+		} else if (name.toLowerCase().endsWith(".py")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PYTHON);
-		else
+		} else {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_NONE);
+		}
 		scrollPane = new RTextScrollPane(textArea, true);
 
 		scrollPane.setIconRowHeaderEnabled(true);
 		textArea.setText("");
 
+
+
 		// Edit RTextArea's PopupMenu
-		JPopupMenu pop = textArea.getPopupMenu();
-		pop.addSeparator();
-		JMenuItem item = new JMenuItem("Font");
-		item.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				JFontChooser fontChooser = new JFontChooser();
-				fontChooser.setSelectedFont(textArea.getFont());
-				fontChooser.setSelectedFontSize(textArea.getFont().getSize());
-				int result = fontChooser.showDialog(mainWindow);
-				if (result == JFontChooser.OK_OPTION) {
-					textArea.setFont(fontChooser.getSelectedFont());
-					luytenPrefs.setFont_size(fontChooser.getSelectedFontSize());
-				}
-			}
-		});
-		pop.add(item);
+		JPopupMenu pop = this.getJPopupMenu(mainWindow);
 		textArea.setPopupMenu(pop);
 		
 		theme.apply(textArea);
@@ -181,12 +161,14 @@ public class OpenFile implements SyntaxConstants {
 				@Override
 				public void adjustmentValueChanged(AdjustmentEvent e) {
 					String content = textArea.getText();
-					if (content == null || content.length() == 0)
+					if (content == null || content.isEmpty()) {
 						return;
+					}
 					int scrollValue = verticalScrollbar.getValue() - verticalScrollbar.getMinimum();
 					int scrollMax = verticalScrollbar.getMaximum() - verticalScrollbar.getMinimum();
-					if (scrollMax < 1 || scrollValue < 0 || scrollValue > scrollMax)
+					if (scrollMax < 1 || scrollValue < 0 || scrollValue > scrollMax) {
 						return;
+					}
 					lastScrollPercent = (((double) scrollValue) / ((double) scrollMax));
 				}
 			});
@@ -204,15 +186,17 @@ public class OpenFile implements SyntaxConstants {
 					return new LinkGeneratorResult() {
 						@Override
 						public HyperlinkEvent execute() {
-							if (isNavigationLinksValid)
+							if (isNavigationLinksValid) {
 								onNavigationClicked(uniqueStr);
+							}
 							return null;
 						}
 
 						@Override
 						public int getSourceOffset() {
-							if (isNavigationLinksValid)
+							if (isNavigationLinksValid) {
 								return selectionFrom;
+							}
 							return offs;
 						}
 					};
@@ -281,8 +265,7 @@ public class OpenFile implements SyntaxConstants {
 								int scrollMax = toScroll.getMaximum() - toScroll.getModel().getExtent();
 
 								if (limitScroll) {
-									int blockIncr = scrollComp.getScrollableBlockIncrement(viewRect, orientation,
-											direction);
+									int blockIncr = scrollComp.getScrollableBlockIncrement(viewRect, orientation, direction);
 									if (direction < 0) {
 										scrollMin = Math.max(scrollMin, toScroll.getValue() - blockIncr);
 									} else {
@@ -291,8 +274,7 @@ public class OpenFile implements SyntaxConstants {
 								}
 
 								for (int i = 0; i < units; i++) {
-									int unitIncr = scrollComp.getScrollableUnitIncrement(viewRect, orientation,
-											direction);
+									int unitIncr = scrollComp.getScrollableUnitIncrement(viewRect, orientation, direction);
 									if (orientation == SwingConstants.VERTICAL) {
 										if (direction < 0) {
 											viewRect.y -= unitIncr;
@@ -349,10 +331,11 @@ public class OpenFile implements SyntaxConstants {
 								int limit = -1;
 
 								if (limitScroll) {
+									int blockIncrement = toScroll.getBlockIncrement(direction);
 									if (direction < 0) {
-										limit = toScroll.getValue() - toScroll.getBlockIncrement(direction);
+										limit = toScroll.getValue() - blockIncrement;
 									} else {
-										limit = toScroll.getValue() + toScroll.getBlockIncrement(direction);
+										limit = toScroll.getValue() + blockIncrement;
 									}
 								}
 
@@ -374,8 +357,7 @@ public class OpenFile implements SyntaxConstants {
 									}
 									if (limitScroll && i > 0) {
 										assert limit != -1;
-										if ((direction < 0 && newValue < limit)
-												|| (direction > 0 && newValue > limit)) {
+										if ((direction < 0 && newValue < limit) || (direction > 0 && newValue > limit)) {
 											break;
 										}
 									}
@@ -453,6 +435,27 @@ public class OpenFile implements SyntaxConstants {
 				return null;
 			}
 		});
+	}
+
+	private JPopupMenu getJPopupMenu(MainWindow mainWindow) {
+		JPopupMenu pop = textArea.getPopupMenu();
+		pop.addSeparator();
+		JMenuItem item = new JMenuItem("Font");
+		item.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				JFontChooser fontChooser = new JFontChooser();
+				fontChooser.setSelectedFont(textArea.getFont());
+				fontChooser.setSelectedFontSize(textArea.getFont().getSize());
+				int result = fontChooser.showDialog(mainWindow);
+				if (result == JFontChooser.OK_OPTION) {
+					textArea.setFont(fontChooser.getSelectedFont());
+					luytenPrefs.setFont_size(fontChooser.getSelectedFontSize());
+				}
+			}
+		});
+		pop.add(item);
+		return pop;
 	}
 
 	public void setContent(String content) {
@@ -826,19 +829,21 @@ public class OpenFile implements SyntaxConstants {
 
 	@Override
 	public boolean equals(Object obj) {
-		if (this == obj)
+		if (this == obj) {
 			return true;
-		if (obj == null)
+		}
+		if (obj == null) {
 			return false;
-		if (getClass() != obj.getClass())
+		}
+		if (getClass() != obj.getClass())   {
 			return false;
+			}
 		OpenFile other = (OpenFile) obj;
 		if (path == null) {
-			if (other.path != null)
-				return false;
-		} else if (!path.equals(other.path))
-			return false;
-		return true;
-	}
+            return other.path == null;
+		} else {
+			return path.equals(other.path);
+		}
+    }
 
 }

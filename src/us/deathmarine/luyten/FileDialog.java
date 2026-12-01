@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Moved configSaver to a local variable, made parent final, and made FileChooserFileFilter static.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.Component;
@@ -10,15 +23,14 @@ import javax.swing.filechooser.FileFilter;
  */
 public class FileDialog {
     private final DirPreferences dirPreferences;
-    private ConfigSaver configSaver;
-    private Component parent;
+    private final Component parent;
 	private JFileChooser fcOpen;
 	private JFileChooser fcSave;
 	private JFileChooser fcSaveAll;
 
 	public FileDialog(Component parent) {
 		this.parent = parent;
-		configSaver = ConfigSaver.getLoadedInstance();
+        ConfigSaver configSaver = ConfigSaver.getLoadedInstance();
         LuytenPreferences luytenPrefs = configSaver.getLuytenPreferences();
         dirPreferences = new DirPreferences(luytenPrefs);
 
@@ -112,7 +124,7 @@ public class FileDialog {
 		return fc;
 	}
 
-	public class FileChooserFileFilter extends FileFilter {
+	public static class FileChooserFileFilter extends FileFilter {
 		String objType;
 
 		public FileChooserFileFilter(String string) {
@@ -121,8 +133,9 @@ public class FileDialog {
 
 		@Override
 		public boolean accept(File f) {
-			if (f.isDirectory())
+			if (f.isDirectory()) {
 				return true;
+			}
 			return f.getName().toLowerCase().endsWith(objType.substring(1));
 		}
 

@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Only added the modification/attribution header; no functional change.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.lang.reflect.Field;
@@ -33,7 +46,7 @@ public class ConfigSaver {
 	private WindowPosition findWindowPosition;
 	private LuytenPreferences luytenPreferences;
 
-	private static ConfigSaver theLoadedInstance;
+	private static volatile ConfigSaver theLoadedInstance;
 
 	/**
 	 * Do not instantiate, get the loaded instance
@@ -67,9 +80,9 @@ public class ConfigSaver {
 		try {
 			Preferences prefs = Preferences.userNodeForPackage(ConfigSaver.class);
 			if (!prefs.get(LANGUAGE_NAME_ID, decompilerSettings.getLanguage().getName())
-					.equals(decompilerSettings.getLanguage().getName()))
+					.equals(decompilerSettings.getLanguage().getName())) {
 				prefs.put(LANGUAGE_NAME_ID, decompilerSettings.getLanguage().getName());
-
+			}
 			decompilerSettings.setFlattenSwitchBlocks(
 					prefs.getBoolean(FLATTEN_SWITCH_BLOCKS_ID, decompilerSettings.getFlattenSwitchBlocks()));
 			decompilerSettings.setForceExplicitImports(
@@ -110,8 +123,9 @@ public class ConfigSaver {
 	private LuytenPreferences loadLuytenPreferences(Preferences prefs) throws Exception {
 		LuytenPreferences newLuytenPrefs = new LuytenPreferences();
 		for (Field field : LuytenPreferences.class.getDeclaredFields()) {
-			if (Modifier.isStatic(field.getModifiers()))
+			if (Modifier.isStatic(field.getModifiers())) {
 				continue;
+			}
 			field.setAccessible(true);
 			String prefId = field.getName();
 			Object defaultVal = field.get(newLuytenPrefs);
@@ -121,11 +135,11 @@ public class ConfigSaver {
 				field.set(newLuytenPrefs, prefs.get(prefId, defaultStr));
 
 			} else if (field.getType() == Boolean.class || field.getType() == boolean.class) {
-				Boolean defaultBool = (Boolean) (defaultVal == null ? new Boolean(false) : defaultVal);
+				Boolean defaultBool = (Boolean) (defaultVal == null ? Boolean.FALSE : defaultVal);
 				field.setBoolean(newLuytenPrefs, prefs.getBoolean(prefId, defaultBool));
 
 			} else if (field.getType() == Integer.class || field.getType() == int.class) {
-				Integer defaultInt = (Integer) (defaultVal == null ? new Integer(0) : defaultVal);
+				Integer defaultInt = (Integer) (defaultVal == null ? Integer.valueOf(0) : defaultVal);
 				field.setInt(newLuytenPrefs, prefs.getInt(prefId, defaultInt));
 			}
 		}
@@ -177,10 +191,10 @@ public class ConfigSaver {
 				prefs.put(prefId, (String) (value == null ? "" : value));
 
 			} else if (field.getType() == Boolean.class || field.getType() == boolean.class) {
-				prefs.putBoolean(prefId, (Boolean) (value == null ? new Boolean(false) : value));
+				prefs.putBoolean(prefId, (Boolean) (value == null ? Boolean.FALSE : value));
 
 			} else if (field.getType() == Integer.class || field.getType() == int.class) {
-				prefs.putInt(prefId, (Integer) (value == null ? new Integer(0) : value));
+				prefs.putInt(prefId, (Integer) (value == null ? Integer.valueOf(0) : value));
 			}
 		}
 	}

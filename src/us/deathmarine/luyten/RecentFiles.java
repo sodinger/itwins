@@ -7,7 +7,7 @@ import java.util.prefs.Preferences;
 public class RecentFiles {
 
 	public static ArrayList<String> paths = new ArrayList<>();
-	private static Preferences prefs = Preferences.userNodeForPackage(RecentFiles.class);
+	private static final Preferences prefs = Preferences.userNodeForPackage(RecentFiles.class);
 	
 	public static int load() {
 		boolean saveNeeded = false;
@@ -16,16 +16,20 @@ public class RecentFiles {
 		
 		if (serializedPaths == null) return 0;
 		
-		// "test","asdf.txt","text2"
 		for (String path : serializedPaths.split("\",\"")) {
 
 			path = path.replace("\"", "");
 			
-			if (!path.trim().isEmpty() && !new File(path).exists()) saveNeeded = true;
-			else paths.add(path);
+			if (!path.trim().isEmpty() && !new File(path).exists()) {
+				saveNeeded = true;
+			} else {
+				paths.add(path);
+			}
 		}
 		
-		if (saveNeeded) save();
+		if (saveNeeded) {
+			save();
+		}
 		
 		return paths.size();
 	}
@@ -37,14 +41,16 @@ public class RecentFiles {
 			return;
 		}
 		
-		if (paths.size() >= 10) paths.remove(0);
+		if (paths.size() >= 10) {
+			paths.remove(0);
+		}
 		paths.add(path);
 		
 		save();
 	}
 	
 	public static void save() {
-		if (paths.size() == 0) {
+		if (paths.isEmpty()) {
 			prefs.put("recentFiles", "");
 			return;
 		}

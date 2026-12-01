@@ -1,7 +1,23 @@
+/*
+ * Modified by Sodinger on 2026-11-26:
+ * - Added a custom icon for YAML files.
+ * - Added a custom icon for Java files.
+ * - Added a custom icon for package nodes.
+ * - Added a custom icon for file nodes.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
-import java.awt.Component;
-import java.awt.Toolkit;
+import java.awt.*;
+import java.net.URL;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
@@ -17,16 +33,16 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 	Icon file_image;
 
 	public CellRenderer() {
-		this.pack = new ImageIcon(
-				Toolkit.getDefaultToolkit().getImage(this.getClass().getResource("/resources/package_obj.png")));
-		this.java_image = new ImageIcon(
-				Toolkit.getDefaultToolkit().getImage(this.getClass().getResource("/resources/java.png")));
-		this.yml_image = new ImageIcon(
-				Toolkit.getDefaultToolkit().getImage(this.getClass().getResource("/resources/yml.png")));
-		this.file_image = new ImageIcon(
-				Toolkit.getDefaultToolkit().getImage(this.getClass().getResource("/resources/file.png")));
+		extracted();
 	}
-	
+
+	private void extracted() {
+		this.pack = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/package_obj.png"));
+		this.java_image = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/icons8-java-16.png"));  // /resources/java.png
+		this.yml_image = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/yml.png"));
+		this.file_image = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/icons8-file-16.png"));         // file.png
+	}
+
 	@Override
 	public Component getTreeCellRendererComponent(JTree tree, Object value, boolean sel, boolean expanded, boolean leaf,
 			int row, boolean hasFocus) {
