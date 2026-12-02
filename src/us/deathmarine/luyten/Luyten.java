@@ -1,7 +1,8 @@
 /*
- * Modified by Sodinger on 2026-11-26:
+ * Modified by Sodinger on 2026-11-26 / 2026-12-02:
  * - Commented out the old pom.properties version lookup;
  * - reworked single-instance handling with AtomicReference, pendingFiles and a lockSocket shutdown hook.
+ * - Suppressed the expected SocketException when shutdown closes the single-instance ServerSocket, and made exception dialogs EDT-safe.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -24,6 +25,7 @@ import java.awt.event.MouseEvent;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException;
 import java.net.URI;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.List;
@@ -51,12 +53,14 @@ public class Luyten {
 
 	private static final AtomicReference<MainWindow> mainWindowRef = new AtomicReference<>();
 	private static final List<File> pendingFiles = new ArrayList<>();
+	private static volatile boolean shuttingDown = false;
 	private static ServerSocket lockSocket = null;
 
 	public static void main(final String[] args) {
 		Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
 			@Override
 			public void run() {
+				shuttingDown = true;
 				try {
 					if (lockSocket != null) {
 						lockSocket.close();
@@ -122,7 +126,7 @@ public class Luyten {
 
 	private static void launchServer() {
 		try { // Server
-			while (true) {
+			while (!shuttingDown && lockSocket != null && !lockSocket.isClosed()) {
 				Socket socket = lockSocket.accept();
 				DataInputStream dis = new DataInputStream(socket.getInputStream());
 				addToPendingFiles(getFileFromCommandLine(dis.readUTF()));
@@ -130,8 +134,14 @@ public class Luyten {
 				dis.close();
 				socket.close();
 			}
+		} catch (SocketException e) {
+			if (!shuttingDown && (lockSocket == null || !lockSocket.isClosed())) {
+				showExceptionDialog("Exception", e);
+			}
 		} catch (IOException e) { // Client
-			showExceptionDialog("Exception", e);
+			if (!shuttingDown) {
+				showExceptionDialog("Exception", e);
+			}
 		}
 	}
 
@@ -218,6 +228,19 @@ public class Luyten {
 		}
 		System.out.println(stacktrace);
 
+		if (SwingUtilities.isEventDispatchThread()) {
+			showExceptionDialogOnEdt(message, stacktrace);
+		} else {
+			SwingUtilities.invokeLater(new Runnable() {
+				@Override
+				public void run() {
+					showExceptionDialogOnEdt(message, stacktrace);
+				}
+			});
+		}
+	}
+
+	private static void showExceptionDialogOnEdt(String message, String stacktrace) {
 		JPanel pane = new JPanel();
 		pane.setLayout(new BoxLayout(pane, BoxLayout.PAGE_AXIS));
 		if (message.contains("\n")) {

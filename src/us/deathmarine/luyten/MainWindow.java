@@ -1,10 +1,11 @@
 /*
- * Modified by Sodinger on 2026-11-26 / 2026-11-30:
+ * Modified by Sodinger on 2026-11-26 / 2026-11-30 / 2026-12-02:
  * - Replaced the old Toolkit/ImageIcon window icon loading with LuytenTool.INSTANCE.getImage().
  * - Reworked the bottom status bar into separate left/right panels with raised bevel borders and fixed preferred widths.
  * - Switched jarsTabbedPane to SCROLL_TAB_LAYOUT and added a custom BasicTabbedPaneUI that hides the DEFAULT tab header.
  * - Added Model.Tab components to jar tabs and adjusted duplicate-file open/close handling.
  * - Made config/state fields final and cleaned up minor control-flow and null checks.
+ * - Fixed Ctrl+W leaving the jar-level tab open after closing a file.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -34,7 +35,6 @@ import java.util.concurrent.Callable;
 
 import javax.swing.*;
 import javax.swing.border.BevelBorder;
-import javax.swing.border.MatteBorder;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
@@ -225,9 +225,27 @@ public class MainWindow extends JFrame {
 		return jarModel;
 	}
 
+	/**
+	 * 使用File -> Close File(Ctrl+W) 关闭文件时触发
+	 */
 	public void onCloseFileMenu() {
-		this.getSelectedModel().closeFile();
-		jarModels.remove(getSelectedModel());
+		Model selectedModel = this.getSelectedModel();
+		if (selectedModel == null) {
+			return;
+		}
+		File openedFile = selectedModel.getOpenedFile();
+		selectedModel.closeFile();
+
+		int index = jarsTabbedPane.indexOfComponent(selectedModel);
+		if (index >= 0) {
+			jarsTabbedPane.remove(index);
+		}
+		if (openedFile != null) {
+			jarModels.remove(openedFile.getAbsolutePath());
+		}
+		if (jarsTabbedPane.getTabCount() == 0) {
+			createDefaultTab();
+		}
 	}
 
 	public void onSaveAsMenu() {
