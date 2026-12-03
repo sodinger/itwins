@@ -5,6 +5,7 @@
  * - Added a custom icon for package nodes.
  * - Added a custom icon for file nodes.
  * - Added field/method badges for class member nodes.
+ * - Colored method badges by public/protected/private/package-private visibility.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -30,7 +31,6 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 	private static final long serialVersionUID = -5691181006363313993L;
 	private static final Color FIELD_COLOR = new Color(30, 100, 210);
 	private static final Color STATIC_COLOR = new Color(190, 40, 40);
-	private static final Color METHOD_COLOR = new Color(60, 160, 60);
 
 	Icon pack;
 	Icon java_image;
@@ -38,15 +38,18 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 	Icon file_image;
 	Icon field_icon;
 	Icon static_field_icon;
-	Icon method_icon;
-	Icon static_method_icon;
+	Icon[] method_icons = new Icon[TreeNodeUserObject.Visibility.values().length];
+	Icon[] static_method_icons = new Icon[TreeNodeUserObject.Visibility.values().length];
 
 	public CellRenderer() {
 		extracted();
 		field_icon = createFieldIcon(false);
 		static_field_icon = createFieldIcon(true);
-		method_icon = createMethodIcon(false);
-		static_method_icon = createMethodIcon(true);
+		for (TreeNodeUserObject.Visibility visibility : TreeNodeUserObject.Visibility.values()) {
+			Color color = getMethodColor(visibility);
+			method_icons[visibility.ordinal()] = createMethodIcon(color, false);
+			static_method_icons[visibility.ordinal()] = createMethodIcon(color, true);
+		}
 	}
 
 	private void extracted() {
@@ -68,7 +71,11 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 			setIcon(userObject.isStaticMember() ? static_field_icon : field_icon);
 			return this;
 		case METHOD:
-			setIcon(userObject.isStaticMember() ? static_method_icon : method_icon);
+			TreeNodeUserObject.Visibility visibility = userObject.getVisibility();
+			int visibilityIndex = visibility == null ? 0 : visibility.ordinal();
+			setIcon(userObject.isStaticMember()
+					? static_method_icons[visibilityIndex]
+					: method_icons[visibilityIndex]);
 			return this;
 		case PLACEHOLDER:
 			setIcon(null);
@@ -112,17 +119,31 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 		return new ImageIcon(image);
 	}
 
-	private static Icon createMethodIcon(boolean isStatic) {
+	private static Icon createMethodIcon(Color color, boolean isStatic) {
 		BufferedImage image = new BufferedImage(isStatic ? 28 : 14, 14, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = image.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g.setColor(METHOD_COLOR);
+		g.setColor(color);
 		g.fillOval(1, 2, 11, 11);
 		if (isStatic) {
 			drawBadge(g, 15, "S", STATIC_COLOR);
 		}
 		g.dispose();
 		return new ImageIcon(image);
+	}
+
+	private static Color getMethodColor(TreeNodeUserObject.Visibility visibility) {
+		switch (visibility) {
+		case PUBLIC:
+			return new Color(60, 160, 60);
+		case PROTECTED:
+			return new Color(230, 160, 30);
+		case PRIVATE:
+			return new Color(200, 50, 50);
+		case PACKAGE_PRIVATE:
+		default:
+			return new Color(90, 110, 145);
+		}
 	}
 
 	private static void drawBadge(Graphics2D g, int x, String text, Color color) {

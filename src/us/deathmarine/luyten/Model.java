@@ -6,6 +6,7 @@
  * - Added a custom tab component with JAR/close icons and SCROLL_TAB_LAYOUT.
  * - Assign deterministic pastel background colors to inactive tabs for distinction.
  * - Expand class nodes with lazily loaded field/method members and navigate to their declarations.
+ * - Color method icons by public/protected/private/package-private visibility.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -58,6 +59,7 @@ import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import com.strobel.assembler.InputTypeLoader;
 import com.strobel.assembler.metadata.FieldDefinition;
+import com.strobel.assembler.metadata.Flags;
 import com.strobel.assembler.metadata.ITypeLoader;
 import com.strobel.assembler.metadata.JarTypeLoader;
 import com.strobel.assembler.metadata.MetadataSystem;
@@ -923,6 +925,7 @@ public class Model extends JSplitPane {
 				TreeNodeUserObject member = new TreeNodeUserObject(method.getName() + "()" + signature, display,
 						TreeNodeUserObject.NodeKind.METHOD, link);
 				member.setStaticMember(method.isStatic());
+				member.setVisibility(getVisibility(method.getModifiers()));
 				members.add(member);
 			}
 		} catch (Exception e) {
@@ -951,6 +954,19 @@ public class Model extends JSplitPane {
 			}
 		}
 		return sb.toString();
+	}
+
+	private static TreeNodeUserObject.Visibility getVisibility(int modifiers) {
+		if ((modifiers & Flags.PUBLIC) != 0) {
+			return TreeNodeUserObject.Visibility.PUBLIC;
+		}
+		if ((modifiers & Flags.PROTECTED) != 0) {
+			return TreeNodeUserObject.Visibility.PROTECTED;
+		}
+		if ((modifiers & Flags.PRIVATE) != 0) {
+			return TreeNodeUserObject.Visibility.PRIVATE;
+		}
+		return TreeNodeUserObject.Visibility.PACKAGE_PRIVATE;
 	}
 
 	private static String safeTypeDescription(TypeReference type) {

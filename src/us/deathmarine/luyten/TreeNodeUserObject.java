@@ -1,6 +1,7 @@
 /*
  * Modified by Sodinger on 2026-12-03:
  * - Added node kind, static/navigation metadata and a stable key so class nodes can hold field/method children.
+ * - Added member visibility so method icons can reflect public/protected/private/package-private scope.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,12 +26,20 @@ public class TreeNodeUserObject {
 		PLACEHOLDER
 	}
 
+	public enum Visibility {
+		PUBLIC,
+		PROTECTED,
+		PRIVATE,
+		PACKAGE_PRIVATE
+	}
+
 	private String originalName;
 	private String displayName;
 	private NodeKind kind = NodeKind.FILE;
 	private String navigationLink;
 	private boolean staticMember;
 	private boolean membersLoaded;
+	private Visibility visibility = Visibility.PUBLIC;
 
 	public TreeNodeUserObject(String name) {
 		this(name, name, NodeKind.FILE);
@@ -89,6 +98,14 @@ public class TreeNodeUserObject {
 
 	public void setStaticMember(boolean staticMember) {
 		this.staticMember = staticMember;
+	}
+
+	public Visibility getVisibility() {
+		return visibility;
+	}
+
+	public void setVisibility(Visibility visibility) {
+		this.visibility = visibility;
 	}
 
 	public boolean isMembersLoaded() {
