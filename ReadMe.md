@@ -53,18 +53,20 @@ We use maven to handle our dependencies.
 ### 修改记录
 > 按时间倒序记录本 fork 相对上游的变更。
 
-1. 2026-12-02：
+1. 2026-12-03：
+ - 新增 `OpenFile.java` 双击单词高亮：双击后精确匹配当前文件中所有完整同名词并高亮显示，单击或内容刷新时自动清除旧高亮；同步补充该文件头修改声明。
+2. 2026-12-02：
  - 修复 `MainWindow.java` 中使用 Ctrl+W / Close File 关闭文件时顶层 jar 标签未同步移除的问题：关闭文件时同步删除对应 `jarsTabbedPane` 标签、清空后恢复默认标签，并增加空选中模型与未打开文件的保护； 
  - 修复 `Luyten.java` 退出时 shutdown hook 关闭单实例 `ServerSocket` 导致 `SocketException: Socket closed` 被当作错误弹窗的问题：新增退出标志并忽略主动关闭产生的预期异常，同时让异常对话框在 EDT 上显示；同步更新相关文件头修改记录。
-2. 2026-11-30：
+3. 2026-11-30：
  - 完善二次开发变更记录：为所有改动/新增文件补齐文件头说明，并细化 `MainWindow.java` 的窗口图标、状态栏、jar 标签页与字段 final 等记录；
  - 未激活 tab 按标题/组件生成稳定的浅色背景以便区分。
-3. 2026-11-29：
+4. 2026-11-29：
  - 优化标签页 UI：激活 tab 高亮、所有 tab 圆角、自定义图标 tab 组件并去掉黑色描边；
  - 修复 Windows 下误运行 `LuytenOsx` 导致的 `RuntimeException: Unimplemented`。
-4. 2026-11-26：
- - 完成二次开发基础改造：修改 artifactId/版本、升级 rsyntaxtextarea 与 Procyon 依赖、升级构建插件、编译级别调整为 1.8、新增 Maven 资源过滤与 `project-info.properties` 版本读取。
 5. 2026-11-26：
+ - 完成二次开发基础改造：修改 artifactId/版本、升级 rsyntaxtextarea 与 Procyon 依赖、升级构建插件、编译级别调整为 1.8、新增 Maven 资源过滤与 `project-info.properties` 版本读取。
+6. 2026-11-26：
  - 品牌与界面调整：新增 Sodinger 图标资源、重做 About 对话框、更换树节点和 tab 图标、调整 MainWindow 状态栏与快捷键。
 
 ### 修改源文件的标注规范

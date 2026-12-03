@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-12-03:
+ * - Highlight all exact whole-word matches in the current file after double-clicking a word.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.awt.*;
@@ -6,13 +19,16 @@ import java.awt.event.ActionListener;
 import java.awt.event.AdjustmentEvent;
 import java.awt.event.AdjustmentListener;
 import java.awt.event.InputEvent;
+import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.io.StringWriter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -28,11 +44,14 @@ import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.HyperlinkEvent;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.Utilities;
 import org.fife.ui.rsyntaxtextarea.LinkGenerator;
 import org.fife.ui.rsyntaxtextarea.LinkGeneratorResult;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.SyntaxConstants;
 import org.fife.ui.rsyntaxtextarea.Theme;
+import org.fife.ui.rtextarea.DocumentRange;
 import org.fife.ui.rtextarea.RTextScrollPane;
 
 import com.strobel.assembler.metadata.MetadataSystem;
@@ -435,6 +454,68 @@ public class OpenFile implements SyntaxConstants {
 				return null;
 			}
 		});
+
+		textArea.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				if (!SwingUtilities.isLeftMouseButton(e)) {
+					return;
+				}
+				if (e.getClickCount() == 1) {
+					textArea.clearMarkAllHighlights();
+				} else if (e.getClickCount() == 2) {
+					highlightSelectedWord(e);
+				}
+			}
+		});
+	}
+
+	private void highlightSelectedWord(MouseEvent e) {
+		String word = textArea.getSelectedText();
+		if (word == null || word.isEmpty()) {
+			int offset = textArea.viewToModel(e.getPoint());
+			try {
+				int start = Utilities.getWordStart(textArea, offset);
+				int end = Utilities.getWordEnd(textArea, offset);
+				word = textArea.getText(start, end - start);
+			} catch (BadLocationException ex) {
+				return;
+			}
+		}
+		highlightWord(word);
+	}
+
+	private void highlightWord(String word) {
+		textArea.clearMarkAllHighlights();
+		if (word == null || word.isEmpty()) {
+			return;
+		}
+
+		String content = textArea.getText();
+		if (content == null || content.isEmpty()) {
+			return;
+		}
+
+		List<DocumentRange> ranges = new ArrayList<>();
+		int index = 0;
+		while ((index = content.indexOf(word, index)) >= 0) {
+			int end = index + word.length();
+			if (!isWordChar(content, index - 1) && !isWordChar(content, end)) {
+				ranges.add(new DocumentRange(index, end));
+			}
+			index = end;
+		}
+		if (!ranges.isEmpty()) {
+			textArea.markAll(ranges);
+		}
+	}
+
+	private static boolean isWordChar(String content, int index) {
+		if (index < 0 || index >= content.length()) {
+			return false;
+		}
+		char ch = content.charAt(index);
+		return Character.isLetterOrDigit(ch) || ch == '_';
 	}
 
 	private JPopupMenu getJPopupMenu(MainWindow mainWindow) {
@@ -459,6 +540,7 @@ public class OpenFile implements SyntaxConstants {
 	}
 
 	public void setContent(String content) {
+		textArea.clearMarkAllHighlights();
 		textArea.setText(content);
 	}
 
