@@ -1,10 +1,11 @@
 /*
- * Modified by Sodinger on 2026-11-26 / 2026-11-29 / 2026-11-30:
+ * Modified by Sodinger on 2026-11-26 / 2026-11-29 / 2026-11-30 / 2026-12-03:
  * - Highlight the active tab with a conspicuous background and foreground color.
  * - Draw rounded corners for every open tab via a custom TabbedPaneUI.
  * - Remove the tab border painting to avoid a dark outline.
  * - Added a custom tab component with JAR/close icons and SCROLL_TAB_LAYOUT.
  * - Assign deterministic pastel background colors to inactive tabs for distinction.
+ * - Expand class nodes with lazily loaded field/method members and navigate to their declarations.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -33,6 +34,7 @@ import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -55,9 +57,12 @@ import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import com.strobel.assembler.InputTypeLoader;
+import com.strobel.assembler.metadata.FieldDefinition;
 import com.strobel.assembler.metadata.ITypeLoader;
 import com.strobel.assembler.metadata.JarTypeLoader;
 import com.strobel.assembler.metadata.MetadataSystem;
+import com.strobel.assembler.metadata.MethodDefinition;
+import com.strobel.assembler.metadata.ParameterDefinition;
 import com.strobel.assembler.metadata.TypeDefinition;
 import com.strobel.assembler.metadata.TypeReference;
 import com.strobel.core.StringUtilities;
@@ -130,7 +135,7 @@ public class Model extends JSplitPane {
 			@Override
 			public void keyPressed(KeyEvent e) {
 				if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-					openEntryByTreePath(tree.getSelectionPath());
+					openSelectedTreeNode(tree.getSelectionPath());
 				}
 			}
 		});
@@ -283,16 +288,7 @@ public class Model extends JSplitPane {
 			if (trp == null) {
 				return;
 			}
-			Object lastPathComponent = trp.getLastPathComponent();
-			boolean isLeaf = (lastPathComponent instanceof TreeNode && ((TreeNode) lastPathComponent).isLeaf());
-			if (!isLeaf) {
-				return;
-			}
-			new Thread() {
-				public void run() {
-					openEntryByTreePath(trp);
-				}
-			}.start();
+			openSelectedTreeNode(trp);
 		}
 	}
 
@@ -302,11 +298,20 @@ public class Model extends JSplitPane {
 			final TreePath treePath = event.getPath();
 
 			final Object expandedTreePathObject = treePath.getLastPathComponent();
-			if (!(expandedTreePathObject instanceof TreeNode)) {
+			if (!(expandedTreePathObject instanceof DefaultMutableTreeNode)) {
 				return;
 			}
 
-			final TreeNode expandedTreeNode = (TreeNode) expandedTreePathObject;
+			final DefaultMutableTreeNode expandedTreeNode = (DefaultMutableTreeNode) expandedTreePathObject;
+			TreeNodeUserObject userObject = getUserObject(expandedTreeNode);
+			if (userObject == null) {
+				return;
+			}
+			if (userObject.getKind() == TreeNodeUserObject.NodeKind.CLASS) {
+				ensureClassMembersLoaded(expandedTreeNode);
+				return;
+			}
+
 			if (expandedTreeNode.getChildCount() == 1) {
 				final TreeNode descendantTreeNode = expandedTreeNode.getChildAt(0);
 
@@ -326,6 +331,16 @@ public class Model extends JSplitPane {
 	}
 
 	public void openEntryByTreePath(TreePath trp) {
+		if (trp == null) {
+			return;
+		}
+		TreeNodeUserObject lastUserObject = getUserObject((DefaultMutableTreeNode) trp.getLastPathComponent());
+		if (lastUserObject != null
+				&& (lastUserObject.isMemberNode()
+						|| lastUserObject.getKind() == TreeNodeUserObject.NodeKind.PLACEHOLDER)) {
+			return;
+		}
+
 		String name = "";
 		StringBuilder path = new StringBuilder();
 		try {
@@ -725,7 +740,7 @@ public class Model extends JSplitPane {
 	public DefaultMutableTreeNode loadNodesByNames(DefaultMutableTreeNode node, List<String> originalNames) {
 		List<TreeNodeUserObject> args = new ArrayList<>();
 		for (String originalName : originalNames) {
-			args.add(new TreeNodeUserObject(originalName));
+			args.add(createEntryUserObject(originalName));
 		}
 		return loadNodesByUserObj(node, args);
 	}
@@ -736,6 +751,7 @@ public class Model extends JSplitPane {
 			DefaultMutableTreeNode nod = getChild(node, name);
 			if (nod == null) {
 				nod = new DefaultMutableTreeNode(name);
+				addClassPlaceholder(nod);
 			}
 			node.add(loadNodesByUserObj(nod, args));
 		}
@@ -746,11 +762,199 @@ public class Model extends JSplitPane {
 		Enumeration<TreeNode> entry = node.children();
 		while (entry.hasMoreElements()) {
 			DefaultMutableTreeNode nods = (DefaultMutableTreeNode) entry.nextElement();
-			if (((TreeNodeUserObject) nods.getUserObject()).getOriginalName().equals(name.getOriginalName())) {
+			TreeNodeUserObject childUserObject = getUserObject(nods);
+			if (childUserObject != null && childUserObject.getKey().equals(name.getKey())) {
 				return nods;
 			}
 		}
 		return null;
+	}
+
+	private static TreeNodeUserObject getUserObject(DefaultMutableTreeNode node) {
+		if (node == null) {
+			return null;
+		}
+		Object userObject = node.getUserObject();
+		return userObject instanceof TreeNodeUserObject ? (TreeNodeUserObject) userObject : null;
+	}
+
+	private static TreeNodeUserObject createEntryUserObject(String entry) {
+		TreeNodeUserObject userObject = new TreeNodeUserObject(entry);
+		if (entry.toLowerCase(Locale.ROOT).endsWith(".class")) {
+			userObject.setKind(TreeNodeUserObject.NodeKind.CLASS);
+		}
+		return userObject;
+	}
+
+	private static void addClassPlaceholder(DefaultMutableTreeNode node) {
+		TreeNodeUserObject userObject = getUserObject(node);
+		if (userObject != null && userObject.getKind() == TreeNodeUserObject.NodeKind.CLASS
+				&& !userObject.isMembersLoaded() && node.getChildCount() == 0) {
+			node.add(new DefaultMutableTreeNode(
+					new TreeNodeUserObject("Loading...", "Loading...", TreeNodeUserObject.NodeKind.PLACEHOLDER)));
+		}
+	}
+
+	private void openSelectedTreeNode(TreePath trp) {
+		if (trp == null) {
+			return;
+		}
+		Object lastPathComponent = trp.getLastPathComponent();
+		if (!(lastPathComponent instanceof DefaultMutableTreeNode)) {
+			return;
+		}
+		DefaultMutableTreeNode node = (DefaultMutableTreeNode) lastPathComponent;
+		TreeNodeUserObject userObject = getUserObject(node);
+		if (userObject == null) {
+			return;
+		}
+
+		if (userObject.isMemberNode()) {
+			if (userObject.getNavigationLink() != null) {
+				navigateTo(userObject.getNavigationLink());
+			}
+			return;
+		}
+		if (userObject.getKind() == TreeNodeUserObject.NodeKind.PLACEHOLDER) {
+			return;
+		}
+		if (userObject.getKind() == TreeNodeUserObject.NodeKind.CLASS
+				|| userObject.getKind() == TreeNodeUserObject.NodeKind.FILE
+				|| node.isLeaf()) {
+			new Thread() {
+				public void run() {
+					openEntryByTreePath(trp);
+				}
+			}.start();
+		}
+	}
+
+	private void ensureClassMembersLoaded(final DefaultMutableTreeNode classNode) {
+		TreeNodeUserObject userObject = getUserObject(classNode);
+		if (userObject == null || userObject.getKind() != TreeNodeUserObject.NodeKind.CLASS
+				|| userObject.isMembersLoaded()) {
+			return;
+		}
+		userObject.setMembersLoaded(true);
+
+		final String internalName = getInternalNameForClassNode(classNode);
+		new Thread(new Runnable() {
+			@Override
+			public void run() {
+				final List<TreeNodeUserObject> members = loadClassMembers(internalName);
+				SwingUtilities.invokeLater(new Runnable() {
+					@Override
+					public void run() {
+						classNode.removeAllChildren();
+						for (TreeNodeUserObject member : members) {
+							classNode.add(new DefaultMutableTreeNode(member));
+						}
+						DefaultTreeModel model = (DefaultTreeModel) tree.getModel();
+						model.reload(classNode);
+					}
+				});
+			}
+		}).start();
+	}
+
+	private String getInternalNameForClassNode(DefaultMutableTreeNode classNode) {
+		TreePath path = new TreePath(classNode.getPath());
+		if (path.getPathCount() == 1) {
+			return file == null ? null : file.getPath().replace('\\', '/');
+		}
+
+		StringBuilder internalName = new StringBuilder();
+		for (int i = 1; i < path.getPathCount(); i++) {
+			TreeNodeUserObject userObject = getUserObject((DefaultMutableTreeNode) path.getPathComponent(i));
+			if (userObject == null) {
+				continue;
+			}
+			String part = userObject.getOriginalName();
+			if (i == path.getPathCount() - 1 && (part.endsWith(".class") || part.endsWith(".java"))) {
+				part = part.substring(0, part.lastIndexOf('.'));
+			}
+			if (!part.isEmpty()) {
+				internalName.append(part).append('/');
+			}
+		}
+		return StringUtilities.removeRight(internalName.toString(), "/");
+	}
+
+	private List<TreeNodeUserObject> loadClassMembers(String internalName) {
+		List<TreeNodeUserObject> members = new ArrayList<>();
+		if (internalName == null || internalName.isEmpty()) {
+			return members;
+		}
+		try {
+			TypeReference type = metadataSystem.lookupType(internalName);
+			if (type == null) {
+				return members;
+			}
+			TypeDefinition typeDef = type.resolve();
+			if (typeDef == null) {
+				return members;
+			}
+			String pathAndTypeStr = DecompilerLinkProvider.getPathAndTypeStr(typeDef, metadataSystem);
+			if (pathAndTypeStr == null) {
+				return members;
+			}
+			boolean showSynthetic = settings.getShowSyntheticMembers();
+
+			for (FieldDefinition field : typeDef.getDeclaredFields()) {
+				if (field.isSynthetic() && !showSynthetic || field.getName() == null) {
+					continue;
+				}
+				String link = "field|" + pathAndTypeStr + "|" + field.getName();
+				String display = field.getName() + " : " + safeTypeDescription(field.getFieldType());
+				TreeNodeUserObject member = new TreeNodeUserObject(field.getName(), display,
+						TreeNodeUserObject.NodeKind.FIELD, link);
+				member.setStaticMember(field.isStatic());
+				members.add(member);
+			}
+
+			for (MethodDefinition method : typeDef.getDeclaredMethods()) {
+				if (method.isSynthetic() && !showSynthetic || method.getName() == null) {
+					continue;
+				}
+				String signature = method.getErasedSignature();
+				String link = "method|" + pathAndTypeStr + "|" + method.getName() + "|" + signature;
+				String display = method.getName() + "(" + formatParameters(method) + ") : "
+						+ safeTypeDescription(method.getReturnType());
+				TreeNodeUserObject member = new TreeNodeUserObject(method.getName() + "()" + signature, display,
+						TreeNodeUserObject.NodeKind.METHOD, link);
+				member.setStaticMember(method.isStatic());
+				members.add(member);
+			}
+		} catch (Exception e) {
+			getLabel().setText("Cannot load members: " + internalName);
+		}
+		return members;
+	}
+
+	private static String formatParameters(MethodDefinition method) {
+		List<ParameterDefinition> parameters = method.getParameters();
+		StringBuilder sb = new StringBuilder();
+		if (parameters != null) {
+			for (int i = 0; i < parameters.size(); i++) {
+				if (i > 0) {
+					sb.append(", ");
+				}
+				String parameterType = safeTypeDescription(parameters.get(i).getParameterType());
+				boolean isLastVarArg = method.isVarArgs() && i == parameters.size() - 1;
+				if (isLastVarArg && parameterType.endsWith("[]")) {
+					parameterType = parameterType.substring(0, parameterType.length() - 2);
+				}
+				sb.append(parameterType);
+				if (isLastVarArg) {
+					sb.append("...");
+				}
+			}
+		}
+		return sb.toString();
+	}
+
+	private static String safeTypeDescription(TypeReference type) {
+		return type == null ? "" : type.getSimpleDescription();
 	}
 
 	public void loadFile(File file) {
@@ -789,6 +993,12 @@ public class Model extends JSplitPane {
 						getLabel().setText("Loading: " + jfile.getName());
 						bar.setVisible(true);
 
+						if (state == null) {
+							ITypeLoader jarLoader = new JarTypeLoader(jfile);
+							typeLoader.getTypeLoaders().add(jarLoader);
+							state = new State(file.getCanonicalPath(), file, jfile, jarLoader);
+						}
+
 						JarEntryFilter jarEntryFilter = new JarEntryFilter(jfile);
 						List<String> mass = null;
 						if (luytenPrefs.isFilterOutInnerClassEntries()) {
@@ -798,16 +1008,12 @@ public class Model extends JSplitPane {
 						}
 						buildTreeFromMass(mass);
 
-						if (state == null) {
-							ITypeLoader jarLoader = new JarTypeLoader(jfile);
-							typeLoader.getTypeLoaders().add(jarLoader);
-							state = new State(file.getCanonicalPath(), file, jfile, jarLoader);
-						}
 						open = true;
 						getLabel().setText("Complete");
 					} else {
-						TreeNodeUserObject topNodeUserObject = new TreeNodeUserObject(getName(file.getName()));
+						TreeNodeUserObject topNodeUserObject = createEntryUserObject(getName(file.getName()));
 						final DefaultMutableTreeNode top = new DefaultMutableTreeNode(topNodeUserObject);
+						addClassPlaceholder(top);
 						tree.setModel(new DefaultTreeModel(top));
 						settings.setTypeLoader(new InputTypeLoader());
 						open = true;
@@ -855,7 +1061,8 @@ public class Model extends JSplitPane {
 	}
 
 	private void buildDirectoryTreeFromMass(List<String> mass) {
-		TreeNodeUserObject topNodeUserObject = new TreeNodeUserObject(getName(file.getName()));
+		TreeNodeUserObject topNodeUserObject = new TreeNodeUserObject(getName(file.getName()),
+				getName(file.getName()), TreeNodeUserObject.NodeKind.ROOT);
 		DefaultMutableTreeNode top = new DefaultMutableTreeNode(topNodeUserObject);
 		List<String> sort = new ArrayList<>();
 		Collections.sort(mass, String.CASE_INSENSITIVE_ORDER);
@@ -897,7 +1104,8 @@ public class Model extends JSplitPane {
 	}
 
 	private void buildFlatTreeFromMass(List<String> mass) {
-		TreeNodeUserObject topNodeUserObject = new TreeNodeUserObject(getName(file.getName()));
+		TreeNodeUserObject topNodeUserObject = new TreeNodeUserObject(getName(file.getName()),
+				getName(file.getName()), TreeNodeUserObject.NodeKind.ROOT);
 		DefaultMutableTreeNode top = new DefaultMutableTreeNode(topNodeUserObject);
 
 		TreeMap<String, TreeSet<String>> packages = new TreeMap<>();
@@ -951,8 +1159,9 @@ public class Model extends JSplitPane {
 			if (classContainingPackageRoots.contains(packageRoot)) {
 				for (String entry : packages.get(packagePath)) {
 					ArrayList<TreeNodeUserObject> list = new ArrayList<>();
-					list.add(new TreeNodeUserObject(packagePath, packagePath.replace("/", ".")));
-					list.add(new TreeNodeUserObject(entry));
+					list.add(new TreeNodeUserObject(packagePath, packagePath.replace("/", "."),
+							TreeNodeUserObject.NodeKind.PACKAGE));
+					list.add(createEntryUserObject(entry));
 					loadNodesByUserObj(top, list);
 				}
 			}

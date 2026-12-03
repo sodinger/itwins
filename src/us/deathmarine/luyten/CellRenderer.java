@@ -1,9 +1,10 @@
 /*
- * Modified by Sodinger on 2026-11-26:
+ * Modified by Sodinger on 2026-11-26 / 2026-12-03:
  * - Added a custom icon for YAML files.
  * - Added a custom icon for Java files.
  * - Added a custom icon for package nodes.
  * - Added a custom icon for file nodes.
+ * - Added field/method badges for class member nodes.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,7 +18,7 @@
 package us.deathmarine.luyten;
 
 import java.awt.*;
-import java.net.URL;
+import java.awt.image.BufferedImage;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
@@ -27,13 +28,25 @@ import javax.swing.tree.DefaultTreeCellRenderer;
 
 public class CellRenderer extends DefaultTreeCellRenderer {
 	private static final long serialVersionUID = -5691181006363313993L;
+	private static final Color FIELD_COLOR = new Color(30, 100, 210);
+	private static final Color STATIC_COLOR = new Color(190, 40, 40);
+	private static final Color METHOD_COLOR = new Color(60, 160, 60);
+
 	Icon pack;
 	Icon java_image;
 	Icon yml_image;
 	Icon file_image;
+	Icon field_icon;
+	Icon static_field_icon;
+	Icon method_icon;
+	Icon static_method_icon;
 
 	public CellRenderer() {
 		extracted();
+		field_icon = createFieldIcon(false);
+		static_field_icon = createFieldIcon(true);
+		method_icon = createMethodIcon(false);
+		static_method_icon = createMethodIcon(true);
 	}
 
 	private void extracted() {
@@ -48,6 +61,29 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 			int row, boolean hasFocus) {
 		super.getTreeCellRendererComponent(tree, value, sel, expanded, leaf, row, hasFocus);
 		DefaultMutableTreeNode node = (DefaultMutableTreeNode) value;
+		TreeNodeUserObject userObject = (TreeNodeUserObject) node.getUserObject();
+
+		switch (userObject.getKind()) {
+		case FIELD:
+			setIcon(userObject.isStaticMember() ? static_field_icon : field_icon);
+			return this;
+		case METHOD:
+			setIcon(userObject.isStaticMember() ? static_method_icon : method_icon);
+			return this;
+		case PLACEHOLDER:
+			setIcon(null);
+			return this;
+		case CLASS:
+			setIcon(java_image);
+			return this;
+		case ROOT:
+		case PACKAGE:
+			setIcon(pack);
+			return this;
+		default:
+			break;
+		}
+
 		if (node.getChildCount() > 0) {
 			setIcon(this.pack);
 		} else if (getFileName(node).endsWith(".class") || getFileName(node).endsWith(".java")) {
@@ -65,4 +101,37 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 		return ((TreeNodeUserObject) node.getUserObject()).getOriginalName();
 	}
 
+	private static Icon createFieldIcon(boolean isStatic) {
+		BufferedImage image = new BufferedImage(isStatic ? 28 : 14, 14, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		drawBadge(g, 1, "F", FIELD_COLOR);
+		if (isStatic) {
+			drawBadge(g, 15, "S", STATIC_COLOR);
+		}
+		g.dispose();
+		return new ImageIcon(image);
+	}
+
+	private static Icon createMethodIcon(boolean isStatic) {
+		BufferedImage image = new BufferedImage(isStatic ? 28 : 14, 14, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(METHOD_COLOR);
+		g.fillOval(1, 2, 11, 11);
+		if (isStatic) {
+			drawBadge(g, 15, "S", STATIC_COLOR);
+		}
+		g.dispose();
+		return new ImageIcon(image);
+	}
+
+	private static void drawBadge(Graphics2D g, int x, String text, Color color) {
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(color);
+		g.fillRoundRect(x, 1, 12, 12, 3, 3);
+		g.setColor(Color.WHITE);
+		g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
+		FontMetrics fm = g.getFontMetrics();
+		g.drawString(text, x + (12 - fm.stringWidth(text)) / 2, 10);
+	}
 }

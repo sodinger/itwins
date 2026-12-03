@@ -1,6 +1,7 @@
 /*
- * Modified by Sodinger on 2026-11-26:
- * - Only added the modification/attribution header; no functional change.
+ * Modified by Sodinger on 2026-11-26 / 2026-12-03:
+ * - Only added the modification/attribution header on 2026-11-26.
+ * - Exposed the path/type string helper so tree member nodes can build matching navigation links.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -137,9 +138,13 @@ public class DecompilerLinkProvider implements LinkProvider {
 	}
 
 	private String getPathAndTypeStr(TypeReference typeRef) {
+		return getPathAndTypeStr(typeRef, metadataSystem);
+	}
+
+	public static String getPathAndTypeStr(TypeReference typeRef, MetadataSystem metadataSystem) {
 		String name = typeRef.getName();
 		String packageStr = typeRef.getPackageName();
-		TypeReference mostOuterTypeRef = getMostOuterTypeRef(typeRef);
+		TypeReference mostOuterTypeRef = getMostOuterTypeRef(typeRef, metadataSystem);
 		String mostOuterTypeName = mostOuterTypeRef.getName();
 		if (name != null && packageStr != null && mostOuterTypeName != null && !name.trim().isEmpty()
 				&& !mostOuterTypeName.trim().isEmpty()) {
@@ -150,7 +155,7 @@ public class DecompilerLinkProvider implements LinkProvider {
 		return null;
 	}
 
-	private TypeReference getMostOuterTypeRef(TypeReference typeRef) {
+	private static TypeReference getMostOuterTypeRef(TypeReference typeRef, MetadataSystem metadataSystem) {
 		int maxDecraringDepth = typeRef.getFullName().split("([.$])").length;
 		for (int i = 0; i < maxDecraringDepth; i++) {
 			TypeReference declaringTypeRef = typeRef.getDeclaringType();
@@ -161,12 +166,12 @@ public class DecompilerLinkProvider implements LinkProvider {
 			}
 		}
 		if (typeRef.getName().contains("$")) {
-			return getMostOuterTypeRefBySlowLookuping(typeRef);
+			return getMostOuterTypeRefBySlowLookuping(typeRef, metadataSystem);
 		}
 		return typeRef;
 	}
 
-	private TypeReference getMostOuterTypeRefBySlowLookuping(TypeReference typeRef) {
+	private static TypeReference getMostOuterTypeRefBySlowLookuping(TypeReference typeRef, MetadataSystem metadataSystem) {
 		String name = typeRef.getName();
 		if (name == null) {
 			return typeRef;

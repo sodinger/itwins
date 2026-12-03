@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-12-03:
+ * - Use the node's stable key when saving/restoring expansion state to avoid collisions between members.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 import java.util.HashSet;
@@ -65,7 +78,7 @@ public class TreeUtil {
 			for (int i = 1; i < trp.getPathCount(); i++) {
 				DefaultMutableTreeNode node = (DefaultMutableTreeNode) trp.getPathComponent(i);
 				TreeNodeUserObject userObject = (TreeNodeUserObject) node.getUserObject();
-				pathStr.append(userObject.getOriginalName()).append("/");
+				pathStr.append(userObject.getKey()).append("/");
 			}
 		}
 		return pathStr.toString();

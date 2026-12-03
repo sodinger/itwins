@@ -55,6 +55,7 @@ We use maven to handle our dependencies.
 
 1. 2026-12-03：
  - 新增 `OpenFile.java` 双击单词高亮：双击后精确匹配当前文件中所有完整同名词并高亮显示，单击或内容刷新时自动清除旧高亮；同步补充该文件头修改声明。
+ - 左侧结构树支持在 class 节点下展开字段与方法成员：首次展开时按 Procyon 元数据懒加载，显示 F/S 与绿色方法标记，点击成员可跳转到声明；同步更新 `Model.java`、`TreeNodeUserObject.java`、`CellRenderer.java`、`TreeUtil.java`、`DecompilerLinkProvider.java` 的文件头修改记录。
 2. 2026-12-02：
  - 修复 `MainWindow.java` 中使用 Ctrl+W / Close File 关闭文件时顶层 jar 标签未同步移除的问题：关闭文件时同步删除对应 `jarsTabbedPane` 标签、清空后恢复默认标签，并增加空选中模型与未打开文件的保护； 
  - 修复 `Luyten.java` 退出时 shutdown hook 关闭单实例 `ServerSocket` 导致 `SocketException: Socket closed` 被当作错误弹窗的问题：新增退出标志并忽略主动关闭产生的预期异常，同时让异常对话框在 EDT 上显示；同步更新相关文件头修改记录。
