@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-04:
+ * - Rebranded About dialog to ITwins: new itwins.png icon, artifact/version title, author info and clickable project URL; project details now read from ProjectInfoTool.
+ *
  * Modified by Sodinger on 2026-11-26:
  * - Rebuilt About dialog with Sodinger/Procyon images, runtime version, updated dependency info; changed shortcuts, added Legal menu and made fields final.
  *
@@ -562,11 +565,18 @@ public class MainMenuBar extends JMenuBar {
 				JPanel pane = new JPanel();
 				pane.setLayout(new BoxLayout(pane, BoxLayout.PAGE_AXIS));
 
-				ImageIcon sodingerIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/sodinger5.png"));
-				Image scaled = sodingerIcon.getImage().getScaledInstance(240, 60, Image.SCALE_AREA_AVERAGING);
-				JLabel sodingerLabel = new JLabel(new ImageIcon(scaled));
-				pane.add(sodingerLabel);
-				pane.add(new JLabel("Version: " + ProjectInfoTool.getVersion()));
+				ImageIcon itwinsIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/itwins.png"));
+				Image scaled = itwinsIcon.getImage().getScaledInstance(128, 128, Image.SCALE_AREA_AVERAGING);
+				JLabel itwinsLabel = new JLabel(new ImageIcon(scaled));
+				pane.add(itwinsLabel);
+				JLabel title = new JLabel(ProjectInfoTool.getArtifactId() + " " + ProjectInfoTool.getVersion());
+				title.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 24));
+				pane.add(title);
+				pane.add(new JLabel(ProjectInfoTool.getAuthor()));
+				JLabel itwinsUrl = new JLabel("<HTML><FONT color=\"#000099\"><U>" + ProjectInfoTool.getUrl() + "</U></FONT></HTML>");
+				itwinsUrl.setCursor(new Cursor(Cursor.HAND_CURSOR));
+				itwinsUrl.addMouseListener(new LinkListener(ProjectInfoTool.getUrl(), itwinsUrl));
+				pane.add(itwinsUrl);
 				// 分割线
 				JSeparator hLine = new JSeparator(SwingConstants.HORIZONTAL);
 				hLine.setPreferredSize(new Dimension(1, 1));

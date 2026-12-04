@@ -1,6 +1,8 @@
 /*
  * Created by Sodinger on 2026-11-26.
  * - Reads project-info.properties and exposes groupId/artifactId/version.
+ * Modified by Sodinger on 2026-12-04:
+ * - Added getAuthor/getDescription/getUrl accessors for the new project metadata properties.
  * Copyright (c) 2026, Sodinger.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,10 +41,25 @@ public class ProjectInfoTool {
         return props.getProperty("project.version");
     }
 
+    public static String getAuthor() {
+        return props.getProperty("project.author");
+    }
+
+    public static String getDescription() {
+        return props.getProperty("project.description");
+    }
+    
+    public static String getUrl() {
+        return props.getProperty("project.url");
+    }
+
     // 测试
     public static void main(String[] args) {
         System.out.println("groupId：" + getGroupId());
         System.out.println("artifactId：" + getArtifactId());
         System.out.println("version：" + getVersion());
+        System.out.println("author：" + getAuthor());
+        System.out.println("desc：" + getDescription());
+        System.out.println("url：" + getUrl());
     }
 }
