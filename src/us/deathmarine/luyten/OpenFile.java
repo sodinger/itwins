@@ -5,6 +5,7 @@
  * - Force repaint after re-decoding so the visible tab shows the newly decoded text.
  * - Use FontUtil when setting fonts so primary font stays unchanged while CJK fallback glyphs remain available.
  * - Set raw text content on the EDT to avoid stale rendering.
+ * - support more file types (.properties).
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -162,7 +163,9 @@ public class OpenFile implements SyntaxConstants {
 		} else if (name.toLowerCase().endsWith(".yaml") || name.toLowerCase().endsWith(".yml")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_YAML);
 		} else if (name.toLowerCase().endsWith(".rb")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_RUBY);
+			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_RUBY);}
+		else if (name.toLowerCase().endsWith(".properties")) {
+			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PROPERTIES_FILE);
 		} else if (name.toLowerCase().endsWith(".make") || name.toLowerCase().endsWith(".mak")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_MAKEFILE);
 		} else if (name.toLowerCase().endsWith(".py")) {
@@ -972,9 +975,9 @@ public class OpenFile implements SyntaxConstants {
 		if (obj == null) {
 			return false;
 		}
-		if (getClass() != obj.getClass())   {
+		if (getClass() != obj.getClass()) {
 			return false;
-			}
+		}
 		OpenFile other = (OpenFile) obj;
 		if (path == null) {
             return other.path == null;
