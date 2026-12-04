@@ -59,6 +59,7 @@ We use maven to handle our dependencies.
  - 调整右下状态栏编码下拉框的位置与内边距，并加宽下拉框。
  - 清理撤销字体回退时 `OpenFile.java` 残留的重复导入和游离代码，恢复文件结构。
  - 改用 `FontUtil.createFont` 设置字体：保留原主字体（Cascadia Code / Consolas 等）及 RSyntaxTextArea 的 CJK 回退字形，不再直接替换默认字体；原始文本设置改到 EDT 执行，避免切换 GBK 后渲染缓存仍显示乱码。
+ - 点击树中 class 的方法成员时复用已打开的 class tab，不再因 jar entry 路径与导航路径不同而重复打开 tab。
  - 同步更新 `MainWindow.java`、`Model.java`、`OpenFile.java`、`FileSaver.java`、`LuytenPreferences.java` 的文件头修改记录。
  - 支持.jsp文件和.properties文件语法高亮。
  - 增加setStyleByFileName方法，支持自动识别文件类型。

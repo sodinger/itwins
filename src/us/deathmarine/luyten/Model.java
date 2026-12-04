@@ -8,6 +8,7 @@
  * - Expand class nodes with lazily loaded field/method members and navigate to their declarations.
  * - Color method icons by public/protected/private/package-private visibility.
  * - Decode text entries with the selected encoding and re-decode the current tab on encoding changes.
+ * - Reuse the existing class tab when navigating from tree member nodes instead of opening a duplicate tab.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -429,7 +430,7 @@ public class Model extends JSplitPane {
 		}
 		OpenFile sameTitledOpen = null;
 		for (OpenFile nextOpen : hmap) {
-			if (tabTitle.equals(nextOpen.name) && path.equals(nextOpen.path) && type.equals(nextOpen.getType())) {
+			if (tabTitle.equals(nextOpen.name) && isSameType(type, nextOpen.getType())) {
 				sameTitledOpen = nextOpen;
 				break;
 			}
@@ -465,6 +466,17 @@ public class Model extends JSplitPane {
 			hmap.add(open);
 			addOrSwitchToTab(open);
 		}
+	}
+
+	private static boolean isSameType(TypeReference first, TypeReference second) {
+		if (first == second) {
+			return true;
+		}
+		if (first == null || second == null) {
+			return false;
+		}
+		String firstName = first.getFullName();
+		return firstName != null && firstName.equals(second.getFullName());
 	}
 
 	public void extractSimpleFileEntryToTextPane(InputStream inputStream, String tabTitle, String path)
