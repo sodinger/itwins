@@ -60,7 +60,8 @@ We use maven to handle our dependencies.
  - 清理撤销字体回退时 `OpenFile.java` 残留的重复导入和游离代码，恢复文件结构。
  - 改用 `FontUtil.createFont` 设置字体：保留原主字体（Cascadia Code / Consolas 等）及 RSyntaxTextArea 的 CJK 回退字形，不再直接替换默认字体；原始文本设置改到 EDT 执行，避免切换 GBK 后渲染缓存仍显示乱码。
  - 同步更新 `MainWindow.java`、`Model.java`、`OpenFile.java`、`FileSaver.java`、`LuytenPreferences.java` 的文件头修改记录。
- - 支持.jsp文件和.properties文件语法高亮
+ - 支持.jsp文件和.properties文件语法高亮。
+ - 增加setStyleByFileName方法，支持自动识别文件类型。
 2. 2026-12-03：
  - 新增 `OpenFile.java` 双击单词高亮：双击后精确匹配当前文件中所有完整同名词并高亮显示，单击或内容刷新时自动清除旧高亮；同步补充该文件头修改声明。
  - 左侧结构树支持在 class 节点下展开字段与方法成员：首次展开时按 Procyon 元数据懒加载，显示 F/S 与方法标记，点击成员可跳转到声明；方法图标按可见性区分颜色（public 绿、protected 橙、private 红、包私有蓝灰）；同步更新 `Model.java`、`TreeNodeUserObject.java`、`CellRenderer.java`、`TreeUtil.java`、`DecompilerLinkProvider.java` 的文件头修改记录。

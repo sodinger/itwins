@@ -6,6 +6,7 @@
  * - Use FontUtil when setting fonts so primary font stays unchanged while CJK fallback glyphs remain available.
  * - Set raw text content on the EDT to avoid stale rendering.
  * - support more file types (.properties).
+ * - recognize file types and set syntax style by file name.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -23,7 +24,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.AdjustmentEvent;
 import java.awt.event.AdjustmentListener;
-import java.awt.event.InputEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -32,13 +32,8 @@ import java.awt.event.MouseWheelListener;
 import java.io.StringWriter;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.swing.JLabel;
@@ -108,6 +103,51 @@ public class OpenFile implements SyntaxConstants {
 	private DecompilationOptions decompilationOptions;
 	private TypeDefinition type;
 
+	// 提前定义映射，可以放到静态常量区，只初始化一次
+	private static final Map<String, String> SUFFIX_TO_STYLE = new HashMap<>();
+
+	static {
+		// key：后缀小写，value：语法样式常量
+		SUFFIX_TO_STYLE.put(".class", SYNTAX_STYLE_JAVA);
+		SUFFIX_TO_STYLE.put(".java", SYNTAX_STYLE_JAVA);
+
+		SUFFIX_TO_STYLE.put(".xml", SYNTAX_STYLE_XML);
+		SUFFIX_TO_STYLE.put(".rss", SYNTAX_STYLE_XML);
+		SUFFIX_TO_STYLE.put(".project", SYNTAX_STYLE_XML);
+		SUFFIX_TO_STYLE.put(".classpath", SYNTAX_STYLE_XML);
+
+		SUFFIX_TO_STYLE.put(".h", SYNTAX_STYLE_C);
+		SUFFIX_TO_STYLE.put(".c", SYNTAX_STYLE_C);
+		SUFFIX_TO_STYLE.put(".cpp", SYNTAX_STYLE_CPLUSPLUS);
+		SUFFIX_TO_STYLE.put(".sql", SYNTAX_STYLE_SQL);
+
+		SUFFIX_TO_STYLE.put(".php", SYNTAX_STYLE_PHP);
+		SUFFIX_TO_STYLE.put(".php5", SYNTAX_STYLE_PHP);
+		SUFFIX_TO_STYLE.put(".phtml", SYNTAX_STYLE_PHP);
+
+		SUFFIX_TO_STYLE.put(".html", SYNTAX_STYLE_HTML);
+		SUFFIX_TO_STYLE.put(".htm", SYNTAX_STYLE_HTML);
+		SUFFIX_TO_STYLE.put(".xhtm", SYNTAX_STYLE_HTML);
+		SUFFIX_TO_STYLE.put(".xhtml", SYNTAX_STYLE_HTML);
+
+		SUFFIX_TO_STYLE.put(".js", SYNTAX_STYLE_JAVASCRIPT);
+		SUFFIX_TO_STYLE.put(".jsp", SYNTAX_STYLE_JSP);
+		SUFFIX_TO_STYLE.put(".lua", SYNTAX_STYLE_LUA);
+		SUFFIX_TO_STYLE.put(".bat", SYNTAX_STYLE_WINDOWS_BATCH);
+		SUFFIX_TO_STYLE.put(".pl", SYNTAX_STYLE_PERL);
+		SUFFIX_TO_STYLE.put(".sh", SYNTAX_STYLE_UNIX_SHELL);
+		SUFFIX_TO_STYLE.put(".css", SYNTAX_STYLE_CSS);
+		SUFFIX_TO_STYLE.put(".json", SYNTAX_STYLE_JSON);
+		SUFFIX_TO_STYLE.put(".ini", SYNTAX_STYLE_INI);
+		SUFFIX_TO_STYLE.put(".yaml", SYNTAX_STYLE_YAML);
+		SUFFIX_TO_STYLE.put(".yml", SYNTAX_STYLE_YAML);
+		SUFFIX_TO_STYLE.put(".rb", SYNTAX_STYLE_RUBY);
+		SUFFIX_TO_STYLE.put(".properties", SYNTAX_STYLE_PROPERTIES_FILE);
+		SUFFIX_TO_STYLE.put(".make", SYNTAX_STYLE_MAKEFILE);
+		SUFFIX_TO_STYLE.put(".mak", SYNTAX_STYLE_MAKEFILE);
+		SUFFIX_TO_STYLE.put(".py", SYNTAX_STYLE_PYTHON);
+	}
+
 	public OpenFile(String name, String path, Theme theme, final MainWindow mainWindow) {
 		this.name = name;
 		this.path = path;
@@ -124,61 +164,14 @@ public class OpenFile implements SyntaxConstants {
 		textArea.setEditable(false);
 		textArea.setAntiAliasingEnabled(true);
 		textArea.setCodeFoldingEnabled(true);
-		
-		if (name.toLowerCase().endsWith(".class") || name.toLowerCase().endsWith(".java")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JAVA);
-		} else if (name.toLowerCase().endsWith(".xml") || name.toLowerCase().endsWith(".rss")
-				|| name.toLowerCase().endsWith(".project") || name.toLowerCase().endsWith(".classpath")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_XML);
-		} else if (name.toLowerCase().endsWith(".h") || name.toLowerCase().endsWith(".c")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_C);
-		} else if (name.toLowerCase().endsWith(".cpp")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_CPLUSPLUS);
-		} else if (name.toLowerCase().endsWith(".sql")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_SQL);
-		} else if (name.toLowerCase().endsWith(".php") || name.toLowerCase().endsWith(".php5")
-				|| name.toLowerCase().endsWith(".phtml")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PHP);
-		} else if (name.toLowerCase().endsWith(".html") || name.toLowerCase().endsWith(".htm")
-				|| name.toLowerCase().endsWith(".xhtm") || name.toLowerCase().endsWith(".xhtml")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_HTML);
-		} else if (name.toLowerCase().endsWith(".js")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JAVASCRIPT);
-		} else if (name.toLowerCase().endsWith(".jsp")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JSP);
-		} else if (name.toLowerCase().endsWith(".lua")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_LUA);
-		} else if (name.toLowerCase().endsWith(".bat")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_WINDOWS_BATCH);
-		} else if (name.toLowerCase().endsWith(".pl")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PERL);
-		} else if (name.toLowerCase().endsWith(".sh")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_UNIX_SHELL);
-		} else if (name.toLowerCase().endsWith(".css")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_CSS);
-		} else if (name.toLowerCase().endsWith(".json")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JSON);
-		} else if (name.toLowerCase().endsWith(".ini")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_INI);
-		} else if (name.toLowerCase().endsWith(".yaml") || name.toLowerCase().endsWith(".yml")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_YAML);
-		} else if (name.toLowerCase().endsWith(".rb")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_RUBY);}
-		else if (name.toLowerCase().endsWith(".properties")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PROPERTIES_FILE);
-		} else if (name.toLowerCase().endsWith(".make") || name.toLowerCase().endsWith(".mak")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_MAKEFILE);
-		} else if (name.toLowerCase().endsWith(".py")) {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_PYTHON);
-		} else {
-			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_NONE);
-		}
+
+		// set style by file name
+		setStyleByFileName(name);
+
 		scrollPane = new RTextScrollPane(textArea, true);
 
 		scrollPane.setIconRowHeaderEnabled(true);
 		textArea.setText("");
-
-
 
 		// Edit RTextArea's PopupMenu
 		JPopupMenu pop = this.getJPopupMenu(mainWindow);
@@ -486,6 +479,25 @@ public class OpenFile implements SyntaxConstants {
 				}
 			}
 		});
+	}
+
+	public void setStyleByFileName(String name) {
+		if (name == null) {
+			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_NONE);
+			return;
+		}
+		String lowerName = name.toLowerCase();
+		String style = SYNTAX_STYLE_NONE;
+
+		// 遍历，找到匹配后缀
+		for (Map.Entry<String, String> entry : SUFFIX_TO_STYLE.entrySet()) {
+			String suffix = entry.getKey();
+			if (lowerName.endsWith(suffix)) {
+				style = entry.getValue();
+				break;
+			}
+		}
+		textArea.setSyntaxEditingStyle(style);
 	}
 
 	private void highlightSelectedWord(MouseEvent e) {
