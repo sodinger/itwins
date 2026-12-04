@@ -8,6 +8,7 @@
  * - Fixed Ctrl+W leaving the jar-level tab open after closing a file.
  * - Added a UTF-8/GBK selector in the status bar and applied it to text tab decoding and saving.
  * - Adjusted the encoding selector position and widened it in the bottom-right status area.
+ * - Fixed "List JVM Classes" on Java 9+: ClassLoader.classes is hidden from getDeclaredField, so read the unfiltered field via getDeclaredFields0.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -32,6 +33,8 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -382,8 +385,13 @@ public class MainWindow extends JFrame {
 			bar.setIndeterminate(true);
 			while (myCL != null) {
 				sb.append("ClassLoader: ").append(myCL).append("\n");
-				for (Iterator<?> iter = list(myCL); Objects.requireNonNull(iter).hasNext();) {
-					sb.append("\t").append(iter.next()).append("\n");
+				Iterator<?> iter = list(myCL);
+				if (iter == null) {
+					sb.append("\t(unavailable: JVM internals are not opened; see log for details)\n");
+				} else {
+					while (iter.hasNext()) {
+						sb.append("\t").append(iter.next()).append("\n");
+					}
 				}
 				myCL = myCL.getParent();
 			}
@@ -395,20 +403,34 @@ public class MainWindow extends JFrame {
 	}
 
 	private static Iterator<?> list(ClassLoader CL) {
-		Class<?> CL_class = CL.getClass();
-		while (CL_class != java.lang.ClassLoader.class) {
-			CL_class = CL_class.getSuperclass();
-		}
-		java.lang.reflect.Field ClassLoader_classes_field;
 		try {
-			ClassLoader_classes_field = CL_class.getDeclaredField("classes");
-			ClassLoader_classes_field.setAccessible(true);
-			Vector<?> classes = (Vector<?>) ClassLoader_classes_field.get(CL);
-			return classes.iterator();
-		} catch (NoSuchFieldException | SecurityException | IllegalArgumentException | IllegalAccessException e) {
-			Luyten.showExceptionDialog("Exception!", e);
+			// getDeclaredField hides ClassLoader.classes on Java 9+, use the unfiltered native accessor.
+			Method getDeclaredFields0 = Class.class.getDeclaredMethod("getDeclaredFields0", boolean.class);
+			getDeclaredFields0.setAccessible(true);
+			Field classesField = null;
+			for (Field field : (Field[]) getDeclaredFields0.invoke(java.lang.ClassLoader.class, Boolean.FALSE)) {
+				if ("classes".equals(field.getName())) {
+					classesField = field;
+					break;
+				}
+			}
+			if (classesField == null) {
+				throw new NoSuchFieldException("classes");
+			}
+			classesField.setAccessible(true);
+			Object classes = classesField.get(CL);
+			if (classes instanceof java.util.List<?>) {
+				return ((java.util.List<?>) classes).iterator();
+			}
+			if (classes instanceof Vector<?>) {
+				return ((Vector<?>) classes).iterator();
+			}
+			throw new IllegalStateException("Unexpected classes field type: " + classes);
+		} catch (Throwable e) {
+			LogUtil.error("Unable to list loaded classes of " + CL
+					+ ": JVM internals are not opened; add --add-opens=java.base/java.lang=ALL-UNNAMED to JVM options", null);
+			return null;
 		}
-		return null;
 	}
 
 	private String getLegalStr() {

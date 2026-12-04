@@ -146,6 +146,9 @@
               <jre>
                 <minVersion>11</minVersion>
                 <maxVersion>25</maxVersion>
+                <opts>
+                  <opt>--add-opens=java.base/java.lang=ALL-UNNAMED</opt>
+                </opts>
                 <initialHeapSize>128</initialHeapSize>
                 <maxHeapSize>1024</maxHeapSize>
               </jre>

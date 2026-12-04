@@ -226,6 +226,10 @@
 								<!-- rsyntaxtextarea 4.0.2 及部分依赖为 Java 11 字节码，低于 11 的 JRE 会抛 UnsupportedClassVersionError -->
 								<minVersion>11</minVersion>
 								<maxVersion>25</maxVersion>
+								<!-- Debug > List JVM Classes needs access to java.lang.ClassLoader internals -->
+								<opts>
+									<opt>--add-opens=java.base/java.lang=ALL-UNNAMED</opt>
+								</opts>
 								<initialHeapSize>128</initialHeapSize>
 								<maxHeapSize>1024</maxHeapSize>
 							</jre>

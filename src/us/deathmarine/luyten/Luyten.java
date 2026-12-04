@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-04:
+ * - Initialize LogUtil at startup and log lifecycle/single-instance events.
+ *
  * Modified by Sodinger on 2026-11-26 / 2026-12-02:
  * - Commented out the old pom.properties version lookup;
  * - reworked single-instance handling with AtomicReference, pendingFiles and a lockSocket shutdown hook.
@@ -57,9 +60,13 @@ public class Luyten {
 	private static ServerSocket lockSocket = null;
 
 	public static void main(final String[] args) {
+		LogUtil.init();
+		LogUtil.info("Luyten starting...");
+
 		Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
 			@Override
 			public void run() {
+				LogUtil.info("Luyten shutting down");
 				shuttingDown = true;
 				try {
 					if (lockSocket != null) {
@@ -86,6 +93,7 @@ public class Luyten {
 			launchMainInstance(fileFromCommandLine);
 		} catch (Exception e) {
 			// Instance already exists. Open new file in running instance
+			LogUtil.info("Another instance is running; forwarding command line to it");
 			try {
 				Socket socket = new Socket("localhost", 3456);
 				DataOutputStream dos = new DataOutputStream(socket.getOutputStream());
