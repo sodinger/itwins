@@ -92,8 +92,8 @@
         <version>3.1</version>
         <configuration>
           <encoding>UTF-8</encoding>
-          <source>1.8</source>
-          <target>1.8</target>
+          <source>11</source>
+          <target>11</target>
         </configuration>
       </plugin>
       <plugin>
@@ -144,8 +144,8 @@
               </classPath>
               <icon>luyten.ico</icon>
               <jre>
-                <minVersion>1.7.0</minVersion>
-                <maxVersion>1.8.0</maxVersion>
+                <minVersion>11</minVersion>
+                <maxVersion>25</maxVersion>
                 <initialHeapSize>128</initialHeapSize>
                 <maxHeapSize>1024</maxHeapSize>
               </jre>

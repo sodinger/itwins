@@ -57,6 +57,7 @@ We use maven to handle our dependencies.
  - 品牌切换为 ITwins：`pom.xml`（及生成的 `dependency-reduced-pom.xml`）中 artifactId 改为 `luyten.itwins`，补充项目描述、URL、开发者、组织与创建年份等元数据，并统一 UTF-8 编译编码配置。
  - 新增图标资源 `src/resources/itwins.png`；About 对话框改用新图标（128×128 缩放），标题显示 artifactId 与版本，增加作者信息和可点击的项目主页链接。
  - 扩展 `project-info.properties` 与 `ProjectInfoTool`：新增 author、description、url、organization.name、inceptionYear 属性及对应的读取方法。
+ - 修复 exe 启动报 “A Java Exception has occurred.”：launch4j 最低 JRE 版本由 1.8 提升到 11（rsyntaxtextarea 4.0.2 等依赖为 Java 11 字节码），避免选中旧版 JRE 抛 UnsupportedClassVersionError。
 2. 2026-12-04：
  - 在右下状态栏增加 UTF-8 / GBK 编码选择器，编码偏好持久化；打开文本类条目时按所选编码解码，切换编码时用保留的原始字节重新解码当前 tab；另存为按当前编码写出。反编译 tab 内容为 Unicode 字符串，切换编码仅影响保存。
  - 修复切换到 GBK 后字符串已正确解码但编辑区仍显示乱码的问题：切换后强制刷新当前可见编辑区并重绘，字体不支持中文时回退到可用中文字体。

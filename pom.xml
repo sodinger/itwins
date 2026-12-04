@@ -5,6 +5,7 @@
 		- Upgraded rsyntaxtextarea, procyon and build plugins; source/target 1.8.
 		- Added Maven resource filtering for project-info.properties.
 		- Shade mainClass changed to ${project.groupId}.${project.artifactId}.Luyten.
+		- Modified by Sodinger on 2026-12-04: launch4j min JRE raised to 11 to match dependency bytecode.
 	-->
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>us.deathmarine</groupId>
@@ -142,8 +143,8 @@
 				<version>3.1</version>
 				<configuration>
 					<encoding>UTF-8</encoding>
-					<source>1.8</source>
-					<target>1.8</target>
+					<source>11</source>
+					<target>11</target>
 				</configuration>
 			</plugin>
 			<plugin>
@@ -222,8 +223,9 @@
 							</classPath>
 							<icon>luyten.ico</icon>
 							<jre>
-								<minVersion>1.7.0</minVersion>
-								<maxVersion>1.8.0</maxVersion>
+								<!-- rsyntaxtextarea 4.0.2 及部分依赖为 Java 11 字节码，低于 11 的 JRE 会抛 UnsupportedClassVersionError -->
+								<minVersion>11</minVersion>
+								<maxVersion>25</maxVersion>
 								<initialHeapSize>128</initialHeapSize>
 								<maxHeapSize>1024</maxHeapSize>
 							</jre>
