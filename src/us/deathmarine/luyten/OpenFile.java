@@ -1,6 +1,10 @@
 /*
- * Modified by Sodinger on 2026-12-03:
+ * Modified by Sodinger on 2026-12-03 / 2026-12-04:
  * - Highlight all exact whole-word matches in the current file after double-clicking a word.
+ * - Keep raw text bytes so the current tab can be re-decoded when the encoding changes.
+ * - Force repaint after re-decoding so the visible tab shows the newly decoded text.
+ * - Use FontUtil when setting fonts so primary font stays unchanged while CJK fallback glyphs remain available.
+ * - Set raw text content on the EDT to avoid stale rendering.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -25,6 +29,8 @@ import java.awt.event.MouseMotionAdapter;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.io.StringWriter;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -52,6 +58,7 @@ import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.SyntaxConstants;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.DocumentRange;
+import org.fife.ui.rtextarea.FontUtil;
 import org.fife.ui.rtextarea.RTextScrollPane;
 
 import com.strobel.assembler.metadata.MetadataSystem;
@@ -68,6 +75,7 @@ public class OpenFile implements SyntaxConstants {
 					".phtml", ".html", ".htm", ".xhtm", ".xhtml", ".lua", ".bat", ".pl", ".sh", ".css", ".json", ".txt",
 					".rb", ".make", ".mak", ".py", ".properties", ".prop"));
 
+
 	// navigation links
 	private TreeMap<Selection, String> selectionToUniqueStrTreeMap = new TreeMap<>();
 	private final Map<String, Boolean> isNavigableCache = new ConcurrentHashMap<>();
@@ -81,6 +89,8 @@ public class OpenFile implements SyntaxConstants {
 	private LinkProvider linkProvider;
 	private String initialNavigationLink;
 	private boolean isFirstTimeRun = true;
+	private byte[] rawBytes;
+	private Charset rawCharset;
 
 	MainWindow mainWindow;
 	RTextScrollPane scrollPane;
@@ -133,6 +143,8 @@ public class OpenFile implements SyntaxConstants {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_HTML);
 		} else if (name.toLowerCase().endsWith(".js")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JAVASCRIPT);
+		} else if (name.toLowerCase().endsWith(".jsp")) {
+			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_JSP);
 		} else if (name.toLowerCase().endsWith(".lua")) {
 			textArea.setSyntaxEditingStyle(SYNTAX_STYLE_LUA);
 		} else if (name.toLowerCase().endsWith(".bat")) {
@@ -171,7 +183,8 @@ public class OpenFile implements SyntaxConstants {
 		
 		theme.apply(textArea);
 
-		textArea.setFont(new Font(textArea.getFont().getName(), textArea.getFont().getStyle(), luytenPrefs.getFont_size()));
+		textArea.setFont(FontUtil.createFont(textArea.getFont().getName(), textArea.getFont().getStyle(),
+				luytenPrefs.getFont_size()));
 		
 		scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS);
 		final JScrollBar verticalScrollbar = scrollPane.getVerticalScrollBar();
@@ -247,11 +260,11 @@ public class OpenFile implements SyntaxConstants {
 					Font font = textArea.getFont();
 					int size = font.getSize();
 					if (e.getWheelRotation() > 0) {
-						textArea.setFont(new Font(font.getName(), font.getStyle(), --size >= 8 ? --size : 8));
+						textArea.setFont(FontUtil.createFont(font.getName(), font.getStyle(), --size >= 8 ? --size : 8));
 					} else {
-						textArea.setFont(new Font(font.getName(), font.getStyle(), ++size));
+						textArea.setFont(FontUtil.createFont(font.getName(), font.getStyle(), ++size));
 					}
-					luytenPrefs.setFont_size(size);
+					luytenPrefs.setFont_size(textArea.getFont().getSize());
 				} else {
 					if (scrollPane.isWheelScrollingEnabled() && e.getWheelRotation() != 0) {
 						JScrollBar toScroll = scrollPane.getVerticalScrollBar();
@@ -440,9 +453,11 @@ public class OpenFile implements SyntaxConstants {
 
 			private void setLinkLabel(JLabel label, String text) {
 				String current = label.getText();
-				if (text == null && current != null)
-					if (current.startsWith("Navigating:") || current.startsWith("Cannot navigate:"))
+				if (text == null && current != null) {
+					if (current.startsWith("Navigating:") || current.startsWith("Cannot navigate:")) {
 						return;
+					}
+				}
 				label.setText(text != null ? text : "Complete");
 			}
 
@@ -530,7 +545,9 @@ public class OpenFile implements SyntaxConstants {
 				fontChooser.setSelectedFontSize(textArea.getFont().getSize());
 				int result = fontChooser.showDialog(mainWindow);
 				if (result == JFontChooser.OK_OPTION) {
-					textArea.setFont(fontChooser.getSelectedFont());
+					Font selectedFont = fontChooser.getSelectedFont();
+					textArea.setFont(FontUtil.createFont(selectedFont.getName(), selectedFont.getStyle(),
+							fontChooser.getSelectedFontSize()));
 					luytenPrefs.setFont_size(fontChooser.getSelectedFontSize());
 				}
 			}
@@ -542,6 +559,41 @@ public class OpenFile implements SyntaxConstants {
 	public void setContent(String content) {
 		textArea.clearMarkAllHighlights();
 		textArea.setText(content);
+	}
+
+	public void setRawContent(byte[] bytes, Charset charset) {
+		this.rawBytes = bytes == null ? null : bytes.clone();
+		this.rawCharset = charset == null ? StandardCharsets.UTF_8 : charset;
+		final String content = this.rawBytes == null ? "" : decodeRawContent(this.rawCharset);
+		SwingUtilities.invokeLater(() -> setContent(content));
+	}
+
+	public boolean hasRawContent() {
+		return rawBytes != null;
+	}
+
+	public Charset getRawCharset() {
+		return rawCharset;
+	}
+
+	public String applyEncoding(Charset charset) {
+		if (rawBytes == null) {
+			return null;
+		}
+		rawCharset = charset == null ? StandardCharsets.UTF_8 : charset;
+		String content = decodeRawContent(rawCharset);
+		setContent(content);
+		textArea.revalidate();
+		textArea.repaint();
+		return content;
+	}
+
+	private String decodeRawContent(Charset charset) {
+		String content = new String(rawBytes, charset);
+		if (!content.isEmpty() && content.charAt(0) == '\uFEFF') {
+			content = content.substring(1);
+		}
+		return content;
 	}
 
 	public void decompile() {
@@ -602,14 +654,17 @@ public class OpenFile implements SyntaxConstants {
 			@Override
 			public void run() {
 				JScrollBar verticalScrollbar = scrollPane.getVerticalScrollBar();
-				if (verticalScrollbar == null)
+				if (verticalScrollbar == null) {
 					return;
+				}
 				int scrollMax = verticalScrollbar.getMaximum() - verticalScrollbar.getMinimum();
 				long newScrollValue = Math.round(position * scrollMax) + verticalScrollbar.getMinimum();
-				if (newScrollValue < verticalScrollbar.getMinimum())
+				if (newScrollValue < verticalScrollbar.getMinimum()) {
 					newScrollValue = verticalScrollbar.getMinimum();
-				if (newScrollValue > verticalScrollbar.getMaximum())
+				}
+				if (newScrollValue > verticalScrollbar.getMaximum()) {
 					newScrollValue = verticalScrollbar.getMaximum();
+				}
 				verticalScrollbar.setValue((int) newScrollValue);
 			}
 		});
@@ -654,7 +709,7 @@ public class OpenFile implements SyntaxConstants {
 	}
 
 	private void warmUpWithFirstLink() {
-		if (selectionToUniqueStrTreeMap.keySet().size() > 0) {
+		if (!selectionToUniqueStrTreeMap.isEmpty()) {
 			Selection selection = selectionToUniqueStrTreeMap.keySet().iterator().next();
 			getLinkDescriptionForOffset(selection.from);
 		}
@@ -719,10 +774,7 @@ public class OpenFile implements SyntaxConstants {
 	private String getLinkDescriptionForOffset(int offset) {
 		String uniqueStr = getUniqueStrForOffset(offset);
 		if (uniqueStr != null) {
-			String description = this.getLinkDescription(uniqueStr);
-			if (description != null) {
-				return description;
-			}
+            return this.getLinkDescription(uniqueStr);
 		}
 		return null;
 	}
@@ -730,9 +782,9 @@ public class OpenFile implements SyntaxConstants {
 	private boolean isLinkNavigable(String uniqueStr) {
 		try {
 			Boolean isNavigableCached = isNavigableCache.get(uniqueStr);
-			if (isNavigableCached != null)
+			if (isNavigableCached != null) {
 				return isNavigableCached;
-
+			}
 			boolean isNavigable = linkProvider.isLinkNavigable(uniqueStr);
 			isNavigableCache.put(uniqueStr, isNavigable);
 			return isNavigable;
@@ -749,7 +801,7 @@ public class OpenFile implements SyntaxConstants {
 				return descriptionCached;
 
 			String description = linkProvider.getLinkDescription(uniqueStr);
-			if (description != null && description.trim().length() > 0) {
+			if (description != null && !description.trim().isEmpty()) {
 				readableLinksCache.put(uniqueStr, description);
 				return description;
 			}
@@ -766,20 +818,21 @@ public class OpenFile implements SyntaxConstants {
 			onOutboundNavigationRequest(clickedReferenceUniqueStr);
 		} else {
 			JLabel label = this.mainWindow.getLabel();
-			if (label == null)
+			if (label == null) {
 				return;
+			}
 			String[] linkParts = clickedReferenceUniqueStr.split("\\|");
 			if (linkParts.length <= 1) {
 				label.setText("Cannot navigate: " + clickedReferenceUniqueStr);
 				return;
 			}
 			String destinationTypeStr = linkParts[1];
-			label.setText("Cannot navigate: " + destinationTypeStr.replaceAll("/", "."));
+			label.setText("Cannot navigate: " + destinationTypeStr.replace("/", "."));
 		}
 	}
 
 	private boolean isLocallyNavigable(String uniqueStr) {
-		return linkProvider.getDefinitionToSelectionMap().keySet().contains(uniqueStr);
+		return linkProvider.getDefinitionToSelectionMap().containsKey(uniqueStr);
 	}
 
 	private void onLocalNavigationRequest(String uniqueStr) {
@@ -861,6 +914,8 @@ public class OpenFile implements SyntaxConstants {
 
 	public void invalidateContent() {
 		try {
+			rawBytes = null;
+			rawCharset = null;
 			this.setContent("");
 		} finally {
 			this.isContentValid = false;

@@ -1,11 +1,13 @@
 /*
- * Modified by Sodinger on 2026-11-26 / 2026-11-30 / 2026-12-02:
+ * Modified by Sodinger on 2026-11-26 / 2026-11-30 / 2026-12-02 / 2026-12-04:
  * - Replaced the old Toolkit/ImageIcon window icon loading with LuytenTool.INSTANCE.getImage().
  * - Reworked the bottom status bar into separate left/right panels with raised bevel borders and fixed preferred widths.
  * - Switched jarsTabbedPane to SCROLL_TAB_LAYOUT and added a custom BasicTabbedPaneUI that hides the DEFAULT tab header.
  * - Added Model.Tab components to jar tabs and adjusted duplicate-file open/close handling.
  * - Made config/state fields final and cleaned up minor control-flow and null checks.
  * - Fixed Ctrl+W leaving the jar-level tab open after closing a file.
+ * - Added a UTF-8/GBK selector in the status bar and applied it to text tab decoding and saving.
+ * - Adjusted the encoding selector position and widened it in the bottom-right status area.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -30,6 +32,8 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.Callable;
 
@@ -50,6 +54,7 @@ public class MainWindow extends JFrame {
 
 	private final JProgressBar bar;
 	private final JLabel label;
+	private final JComboBox<String> encodingComboBox;
 	FindBox findBox;
 	private FindAllBox findAllBox;
 	private final ConfigSaver configSaver;
@@ -85,16 +90,42 @@ public class MainWindow extends JFrame {
 		
 		leftBottomPanel.setBorder(new BevelBorder(BevelBorder.RAISED));
 //		leftBottomPanel.setBorder(new MatteBorder(0, 0, 0, 0, Color.CYAN));
-		leftBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 2, 20));
+		leftBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 2, 32));
 		leftBottomPanel.add(label);
 		// 右下区域
-		JPanel rightBottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+		JPanel rightBottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+		encodingComboBox = new JComboBox<>(new String[] { "UTF-8", "GBK" });
+		encodingComboBox.setPrototypeDisplayValue("UTF-8");
+		encodingComboBox.setPreferredSize(new Dimension(120, 22));
+		encodingComboBox.setToolTipText("Text encoding for opened non-class files");
+		if ("GBK".equalsIgnoreCase(luytenPrefs.getTextEncoding()) && Charset.isSupported("GBK")) {
+			encodingComboBox.setSelectedItem("GBK");
+		} else {
+			encodingComboBox.setSelectedItem("UTF-8");
+			luytenPrefs.setTextEncoding("UTF-8");
+		}
+		encodingComboBox.addActionListener(e -> {
+			String encoding = (String) encodingComboBox.getSelectedItem();
+			if (encoding == null) {
+				return;
+			}
+			luytenPrefs.setTextEncoding(encoding);
+			Charset charset = charsetForName(encoding);
+			Model selectedModel = getSelectedModel();
+			if (selectedModel != null) {
+				selectedModel.applyEncodingToCurrentTab(charset);
+			}
+		});
+
 		bar = new JProgressBar();
 		bar.setStringPainted(true);
 		bar.setOpaque(false);
 		bar.setVisible(false);
-		rightBottomPanel.setBorder(new BevelBorder(BevelBorder.RAISED));
-		rightBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 3, 20));
+		rightBottomPanel.setBorder(BorderFactory.createCompoundBorder(
+				new BevelBorder(BevelBorder.RAISED),
+				BorderFactory.createEmptyBorder(0, 4, 0, 10)));
+		rightBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 3, 32));
+		rightBottomPanel.add(encodingComboBox);
 		rightBottomPanel.add(bar);
 
 		jarsTabbedPane = new JTabbedPane(SwingConstants.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
@@ -163,7 +194,7 @@ public class MainWindow extends JFrame {
 			}
 		};
 		spt.setBorder(new BevelBorder(BevelBorder.RAISED));
-		spt.setPreferredSize(new Dimension(this.getWidth(), 32));
+		spt.setPreferredSize(new Dimension(this.getWidth(), 40));
 		return spt;
 	}
 
@@ -260,7 +291,7 @@ public class MainWindow extends JFrame {
 		String recommendedFileName = tabTitle.replace(".class", ".java");
 		File selectedFile = fileDialog.doSaveDialog(recommendedFileName);
 		if (selectedFile != null) {
-			fileSaver.saveText(pane.getText(), selectedFile);
+			fileSaver.saveText(pane.getText(), selectedFile, getSelectedEncoding());
 		}
 	}
 
@@ -537,6 +568,21 @@ public class MainWindow extends JFrame {
 		KeyStroke escapeKeyStroke = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0, false);
 		mainComponent.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(escapeKeyStroke, "ESCAPE");
 		mainComponent.getActionMap().put("ESCAPE", escapeAction);
+	}
+
+	public static Charset charsetForName(String encoding) {
+		if (encoding == null || encoding.trim().isEmpty()) {
+			return StandardCharsets.UTF_8;
+		}
+		try {
+			return Charset.forName(encoding.trim());
+		} catch (Exception e) {
+			return StandardCharsets.UTF_8;
+		}
+	}
+
+	public Charset getSelectedEncoding() {
+		return charsetForName((String) encodingComboBox.getSelectedItem());
 	}
 
 	public Model getSelectedModel() {

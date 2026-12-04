@@ -1,3 +1,16 @@
+/*
+ * Modified by Sodinger on 2026-12-04:
+ * - Added persisted text encoding preference for UTF-8/GBK switching.
+ *
+ * Originally Copyright (c) 2019, Deathmarine.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Modifications Copyright (c) 2026, Sodinger.
+ * Licensed under the same Apache License, Version 2.0.
+ */
 package us.deathmarine.luyten;
 
 /**
@@ -14,6 +27,7 @@ public class LuytenPreferences {
 	private String themeXml = DEFAULT_THEME_XML;
 	private String fileOpenCurrentDirectory = "";
 	private String fileSaveCurrentDirectory = "";
+	private String textEncoding = "UTF-8";
 	private int font_size = 10;
 
 	private boolean isPackageExplorerStyle = true;
@@ -75,6 +89,14 @@ public class LuytenPreferences {
 
 	public void setExitByEscEnabled(boolean isExitByEscEnabled) {
 		this.isExitByEscEnabled = isExitByEscEnabled;
+	}
+
+	public String getTextEncoding() {
+		return textEncoding;
+	}
+
+	public void setTextEncoding(String textEncoding) {
+		this.textEncoding = textEncoding;
 	}
 
 	public int getFont_size() {

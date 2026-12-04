@@ -1,6 +1,7 @@
 /*
- * Modified by Sodinger on 2026-11-26:
+ * Modified by Sodinger on 2026-11-26 / 2026-12-04:
  * - Added explicit UTF-8 charset handling via StandardCharsets.
+ * - Added a charset-aware saveText overload for the status bar encoding selector.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,6 +27,7 @@ import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.StringWriter;
 import java.io.Writer;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -85,15 +87,20 @@ public class FileSaver {
 	}
 
 	public void saveText(final String text, final File file) {
+		saveText(text, file, null);
+	}
+
+	public void saveText(final String text, final File file, final Charset charset) {
 		new Thread(new Runnable() {
 			@Override
 			public void run() {
 				DecompilerSettings settings = cloneSettings();
 				boolean isUnicodeEnabled = settings.isUnicodeOutputEnabled();
+				Charset outputCharset = charset != null ? charset
+						: (isUnicodeEnabled ? StandardCharsets.UTF_8 : Charset.defaultCharset());
 				long time = System.currentTimeMillis();
 				try (FileOutputStream fos = new FileOutputStream(file);
-						OutputStreamWriter writer = isUnicodeEnabled ? new OutputStreamWriter(fos, StandardCharsets.UTF_8)
-								: new OutputStreamWriter(fos);
+						OutputStreamWriter writer = new OutputStreamWriter(fos, outputCharset);
 						BufferedWriter bw = new BufferedWriter(writer);) {
 					label.setText("Extracting: " + file.getName());
 					bar.setVisible(true);

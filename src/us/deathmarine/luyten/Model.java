@@ -7,6 +7,7 @@
  * - Assign deterministic pastel background colors to inactive tabs for distinction.
  * - Expand class nodes with lazily loaded field/method members and navigate to their declarations.
  * - Color method icons by public/protected/private/package-private visibility.
+ * - Decode text entries with the selected encoding and re-decode the current tab on encoding changes.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,11 +22,11 @@ package us.deathmarine.luyten;
 
 import java.awt.*;
 import java.awt.event.*;
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.StringWriter;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -484,48 +485,33 @@ public class Model extends JSplitPane {
 		}
 
 		// build tab content
-		StringBuilder sb = new StringBuilder();
+		ByteArrayOutputStream byteBuffer = new ByteArrayOutputStream();
+		byte[] chunk = new byte[8192];
+		int read;
+		while ((read = inputStream.read(chunk)) != -1) {
+			byteBuffer.write(chunk, 0, read);
+		}
+		byte[] rawBytes = byteBuffer.toByteArray();
+
 		long nonprintableCharactersCount = 0;
-		try (InputStreamReader inputStreamReader = new InputStreamReader(inputStream);
-				BufferedReader reader = new BufferedReader(inputStreamReader);) {
-			String line;
-			while ((line = reader.readLine()) != null) {
-				sb.append(line).append("\n");
-
-				for (byte nextByte : line.getBytes()) {
-					if (nextByte <= 0) {
-						nonprintableCharactersCount++;
-					}
-				}
-
+		for (byte nextByte : rawBytes) {
+			if (nextByte <= 0) {
+				nonprintableCharactersCount++;
 			}
 		}
 
 		// guess binary or text
 		String extension = "." + tabTitle.replaceAll("^[^.]*$", "").replaceAll("[^.]*\\.", "");
 		boolean isTextFile = (OpenFile.WELL_KNOWN_TEXT_FILE_EXTENSIONS.contains(extension)
-				|| nonprintableCharactersCount < sb.length() / 5);
+				|| nonprintableCharactersCount < rawBytes.length / 5);
 		if (!isTextFile) {
 			throw new FileIsBinaryException();
 		}
 
-//		if (sameTitledOpen != null) {    // 这个分支应该永远不进入
-//			sameTitledOpen.path = path;
-//			sameTitledOpen.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
-//			sameTitledOpen.resetScrollPosition();
-//			sameTitledOpen.setContent(sb.toString());
-//			addOrSwitchToTab(sameTitledOpen);
-//		} else {
-//			OpenFile open = new OpenFile(tabTitle, path, getTheme(), mainWindow);
-//			open.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
-//			open.setContent(sb.toString());
-//			hmap.add(open);
-//			addOrSwitchToTab(open);
-//		}
 		// open tab
         OpenFile open = new OpenFile(tabTitle, path, getTheme(), mainWindow);
         open.setDecompilerReferences(metadataSystem, settings, decompilationOptions);
-        open.setContent(sb.toString());
+        open.setRawContent(rawBytes, MainWindow.charsetForName(luytenPrefs.getTextEncoding()));
         hmap.add(open);
         addOrSwitchToTab(open);
     }
@@ -1290,6 +1276,36 @@ public class Model extends JSplitPane {
 			getLabel().setText("No open tab");
 		}
 		return currentTextArea;
+	}
+
+	public void applyEncodingToCurrentTab(Charset charset) {
+		Charset encoding = charset == null ? MainWindow.charsetForName(null) : charset;
+		int pos = house.getSelectedIndex();
+		if (pos < 0) {
+			return;
+		}
+		try {
+			RTextScrollPane co = (RTextScrollPane) house.getComponentAt(pos);
+			RSyntaxTextArea pane = (RSyntaxTextArea) co.getViewport().getView();
+			for (OpenFile open : hmap) {
+				if (open.textArea == pane) {
+					if (open.hasRawContent()) {
+						String decoded = open.applyEncoding(encoding);
+						if (decoded != null) {
+							pane.setText(decoded);
+							pane.revalidate();
+							pane.repaint();
+						}
+						getLabel().setText("Encoding: " + encoding.name());
+					} else {
+						getLabel().setText("Encoding: " + encoding.name() + " (decompiled tab)");
+					}
+					return;
+				}
+			}
+		} catch (Exception e) {
+			Luyten.showExceptionDialog("Unable to change encoding!", e);
+		}
 	}
 
 	public void startWarmUpThread() {
