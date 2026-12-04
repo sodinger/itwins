@@ -109,7 +109,7 @@
               <finalName>${project.artifactId}-${project.version}</finalName>
               <transformers>
                 <transformer>
-                  <mainClass>${project.groupId}.${project.artifactId}.Luyten</mainClass>
+                  <mainClass>us.deathmarine.luyten.Luyten</mainClass>
                 </transformer>
               </transformers>
             </configuration>
@@ -140,7 +140,7 @@
               <jar>target/${project.artifactId}-${project.version}.jar</jar>
               <errTitle>App Err</errTitle>
               <classPath>
-                <mainClass>${project.groupId}.${project.artifactId}.Luyten</mainClass>
+                <mainClass>us.deathmarine.luyten.Luyten</mainClass>
               </classPath>
               <icon>luyten.ico</icon>
               <jre>
