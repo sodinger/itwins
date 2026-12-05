@@ -11,6 +11,7 @@
  * - Reuse the existing class tab when navigating from tree member nodes instead of opening a duplicate tab.
  * Modified by Sodinger on 2026-12-05:
  * - Added a centered welcome panel directly in the Code area (no tab placeholder) and made closeOpenTab tolerate non-editor tabs.
+ * - Applied the Code area font to the Structure tree and kept it in sync on theme/font changes.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,12 +55,14 @@ import javax.swing.event.TreeExpansionEvent;
 import javax.swing.event.TreeExpansionListener;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.TreeCellRenderer;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
+import org.fife.ui.rtextarea.FontUtil;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import com.strobel.assembler.InputTypeLoader;
 import com.strobel.assembler.metadata.FieldDefinition;
@@ -146,6 +149,7 @@ public class Model extends JSplitPane {
 				}
 			}
 		});
+		applyStructureFont(null);
 		// 左侧包结构树区域
 		JPanel leftTreePanel = new JPanel();
 		leftTreePanel.setLayout(new BoxLayout(leftTreePanel, BoxLayout.Y_AXIS));
@@ -1268,6 +1272,7 @@ public class Model extends JSplitPane {
 				for (OpenFile f : hmap) {
 					getTheme().apply(f.textArea);
 				}
+				applyStructureFont(null);
 			}
 		} catch (Exception e1) {
 			Luyten.showExceptionDialog("Exception!", e1);
@@ -1424,6 +1429,24 @@ public class Model extends JSplitPane {
 
 	public State getState() {
 		return state;
+	}
+
+	public void applyStructureFont(Font codeFont) {
+		if (tree == null) {
+			return;
+		}
+		Font font = codeFont;
+		if (font == null) {
+			Font baseFont = theme != null && theme.baseFont != null
+					? theme.baseFont
+					: new RSyntaxTextArea().getFont();
+			font = FontUtil.createFont(baseFont.getName(), baseFont.getStyle(), luytenPrefs.getFont_size());
+		}
+		tree.setFont(font);
+		TreeCellRenderer renderer = tree.getCellRenderer();
+		if (renderer instanceof JComponent) {
+			((JComponent) renderer).setFont(font);
+		}
 	}
 
 	public Theme getTheme() {

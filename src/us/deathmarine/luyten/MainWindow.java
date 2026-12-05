@@ -11,6 +11,7 @@
  * - Fixed "List JVM Classes" on Java 9+: ClassLoader.classes is hidden from getDeclaredField, so read the unfiltered field via getDeclaredFields0.
  * - Loaded the full supported encoding list in the status bar and exposed setTextEncoding() for PreferencesDialog.
  * - Show the About project panel in the Code area on every startup.
+ * - Added onCodeFontChanged() to keep the Structure tree font in sync with the Code area.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -468,6 +469,13 @@ public class MainWindow extends JFrame {
 		for (Model jarModel : jarModels.values()) {
 			jarModel.changeTheme(luytenPrefs.getThemeXml());
 			luytenPrefs.setFont_size(jarModel.getTheme().baseFont.getSize());
+			jarModel.applyStructureFont(null);
+		}
+	}
+
+	public void onCodeFontChanged(Font font) {
+		for (Model jarModel : jarModels.values()) {
+			jarModel.applyStructureFont(font);
 		}
 	}
 

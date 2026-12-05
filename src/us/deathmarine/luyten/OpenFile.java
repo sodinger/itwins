@@ -7,6 +7,8 @@
  * - Set raw text content on the EDT to avoid stale rendering.
  * - support more file types (.properties).
  * - recognize file types and set syntax style by file name.
+ * Modified by Sodinger on 2026-12-05:
+ * - Notify MainWindow when the Code font changes so the Structure tree can follow it.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -261,7 +263,8 @@ public class OpenFile implements SyntaxConstants {
 						textArea.setFont(FontUtil.createFont(font.getName(), font.getStyle(), ++size));
 					}
 					luytenPrefs.setFont_size(textArea.getFont().getSize());
-				} else {
+					mainWindow.onCodeFontChanged(textArea.getFont());
+					} else {
 					if (scrollPane.isWheelScrollingEnabled() && e.getWheelRotation() != 0) {
 						JScrollBar toScroll = scrollPane.getVerticalScrollBar();
 						int direction = e.getWheelRotation() < 0 ? -1 : 1;
@@ -564,6 +567,7 @@ public class OpenFile implements SyntaxConstants {
 					textArea.setFont(FontUtil.createFont(selectedFont.getName(), selectedFont.getStyle(),
 							fontChooser.getSelectedFontSize()));
 					luytenPrefs.setFont_size(fontChooser.getSelectedFontSize());
+					mainWindow.onCodeFontChanged(textArea.getFont());
 				}
 			}
 		});
