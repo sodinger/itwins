@@ -57,6 +57,7 @@ We use maven to handle our dependencies.
  - 修复从 pom.xml description 读取的窗口标题中文乱码：`ProjectInfoTool` 改为按 UTF-8 读取 `project-info.properties`（原 `Properties.load(InputStream)` 按 ISO-8859-1 解码）。
  - 新增 Settings > Preferences 界面：中/英文单选项（默认英文）与字符编码集下拉框（UTF-8/GBK/ISO-8859-1 等，默认 UTF-8）；偏好持久化到 `LuytenPreferences`，状态栏编码下拉框同步使用完整编码列表。
  - 新增 `resources/i18n/messages*.properties` 语言资源包（英文默认 + 显式英文 + 简体中文）及 `I18n` UTF-8 加载工具；暂不改造现有界面文本，留待后续接入。
+ - 每次启动时在 Code 区域居中展示项目信息欢迎页（图标、artifactId/版本、作者、项目主页），复用 About 面板；欢迎内容直接占据 Code 区域，不产生 Welcome 标题或页签占位。
 2. 2026-12-04：
  - 品牌切换为 ITwins：`pom.xml`（及生成的 `dependency-reduced-pom.xml`）中 artifactId 改为 `luyten.itwins`，补充项目描述、URL、开发者、组织与创建年份等元数据，并统一 UTF-8 编译编码配置。
  - 新增图标资源 `src/resources/itwins.png`；About 对话框改用新图标（128×128 缩放），标题显示 artifactId 与版本，增加作者信息和可点击的项目主页链接。

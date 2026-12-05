@@ -1,6 +1,7 @@
 /*
  * Modified by Sodinger on 2026-12-05:
  * - Wired Settings > Preferences to the new PreferencesDialog.
+ * - Extracted the About project panel into createAboutItwinsPane() for reuse on the welcome page.
  *
  * Modified by Sodinger on 2026-12-04:
  * - Rebranded About dialog to ITwins: new itwins.png icon, artifact/version title, author info and clickable project URL; project details now read from ProjectInfoTool.
@@ -542,26 +543,7 @@ public class MainMenuBar extends JMenuBar {
 
 	private void buildHelpMenu(JMenu helpMenu) {
 		helpMenu.removeAll();
-		// Legal菜单
-		JMenuItem legalMenu = new JMenuItem("Legal");
-		legalMenu.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				mainWindow.onLegalMenu();
-			}
-		});
-		helpMenu.add(legalMenu);
-		// Debug菜单
-		JMenu debugMenu = new JMenu("Debug");
-		JMenuItem debugChildMenu = new JMenuItem("List JVM Classes");
-		debugChildMenu.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				mainWindow.onListLoadedClasses();
-			}
-		});
-		debugMenu.add(debugChildMenu);
-		helpMenu.add(debugMenu);
+		// About菜单
 		JMenuItem aboutMenu = new JMenuItem("About");
 		aboutMenu.addActionListener(new ActionListener() {
 			@Override
@@ -569,29 +551,18 @@ public class MainMenuBar extends JMenuBar {
 				JPanel pane = new JPanel();
 				pane.setLayout(new BoxLayout(pane, BoxLayout.PAGE_AXIS));
 
-				ImageIcon itwinsIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/itwins.png"));
-				Image scaled = itwinsIcon.getImage().getScaledInstance(128, 128, Image.SCALE_AREA_AVERAGING);
-				JLabel itwinsLabel = new JLabel(new ImageIcon(scaled));
-				pane.add(itwinsLabel);
-				JLabel title = new JLabel(ProjectInfoTool.getArtifactId() + " " + ProjectInfoTool.getVersion());
-				title.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 24));
-				pane.add(title);
-				pane.add(new JLabel(ProjectInfoTool.getAuthor()));
-				JLabel itwinsUrl = new JLabel("<HTML><FONT color=\"#000099\"><U>" + ProjectInfoTool.getUrl() + "</U></FONT></HTML>");
-				itwinsUrl.setCursor(new Cursor(Cursor.HAND_CURSOR));
-				itwinsUrl.addMouseListener(new LinkListener(ProjectInfoTool.getUrl(), itwinsUrl));
-				pane.add(itwinsUrl);
+				pane.add(createAboutItwinsPane());
 				// 分割线
 				JSeparator hLine = new JSeparator(SwingConstants.HORIZONTAL);
 				hLine.setPreferredSize(new Dimension(1, 1));
 				pane.add(hLine);
-				
+
 				// 关于Luyten
 				addAboutLuyten(pane);
 				JSeparator hLine2 = new JSeparator(SwingConstants.HORIZONTAL);
 				hLine2.setPreferredSize(new Dimension(1, 1));
 				pane.add(hLine2);
-				
+
 				pane.add(new JLabel("Powered By:"));
 				// 加载图片，建议放到resources下，用getResource读取（打包后也能读到）
 				ImageIcon procyonIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/procyon.png"));
@@ -641,6 +612,27 @@ public class MainMenuBar extends JMenuBar {
 			}
 		});
 		helpMenu.add(aboutMenu);
+		// Legal菜单
+		JMenuItem legalMenu = new JMenuItem("Legal");
+		legalMenu.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				mainWindow.onLegalMenu();
+			}
+		});
+		helpMenu.add(legalMenu);
+		// Debug菜单
+		JMenu debugMenu = new JMenu("Debug");
+		JMenuItem debugChildMenu = new JMenuItem("List JVM Classes");
+		debugChildMenu.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				mainWindow.onListLoadedClasses();
+			}
+		});
+		debugMenu.add(debugChildMenu);
+		helpMenu.add(debugMenu);
+
 	}
 
 	private void populateSettingsFromSettingsMenu() {
@@ -699,6 +691,24 @@ public class MainMenuBar extends JMenuBar {
 			luytenPrefs.setThemeXml(xml);
 			mainWindow.onThemesChanged();
 		}
+	}
+
+	public static JPanel createAboutItwinsPane() {
+		JPanel pane = new JPanel();
+		pane.setLayout(new BoxLayout(pane, BoxLayout.PAGE_AXIS));
+
+		ImageIcon itwinsIcon = new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/itwins.png"));
+		Image scaled = itwinsIcon.getImage().getScaledInstance(128, 128, Image.SCALE_AREA_AVERAGING);
+		pane.add(new JLabel(new ImageIcon(scaled)));
+		JLabel title = new JLabel(ProjectInfoTool.getArtifactId() + " " + ProjectInfoTool.getVersion());
+		title.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 24));
+		pane.add(title);
+		pane.add(new JLabel(ProjectInfoTool.getAuthor()));
+		JLabel itwinsUrl = new JLabel("<HTML><FONT color=\"#000099\"><U>" + ProjectInfoTool.getUrl() + "</U></FONT></HTML>");
+		itwinsUrl.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		itwinsUrl.addMouseListener(new LinkListener(ProjectInfoTool.getUrl(), itwinsUrl));
+		pane.add(itwinsUrl);
+		return pane;
 	}
 
 	private static class LinkListener extends MouseAdapter {

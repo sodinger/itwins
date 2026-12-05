@@ -9,6 +9,8 @@
  * - Color method icons by public/protected/private/package-private visibility.
  * - Decode text entries with the selected encoding and re-decode the current tab on encoding changes.
  * - Reuse the existing class tab when navigating from tree member nodes instead of opening a duplicate tab.
+ * Modified by Sodinger on 2026-12-05:
+ * - Added a centered welcome panel directly in the Code area (no tab placeholder) and made closeOpenTab tolerate non-editor tabs.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -91,6 +93,7 @@ public class Model extends JSplitPane {
 
 	private final JTree tree;
 	public JTabbedPane house;
+	private final JPanel rightCodePanel;
 	private File file;
 	private final DecompilerSettings settings;
 	private final DecompilationOptions decompilationOptions;
@@ -176,11 +179,10 @@ public class Model extends JSplitPane {
 		});
 		
 		// 右侧代码显示区域
-		JPanel rightCodePanel = new JPanel();
-		rightCodePanel.setLayout(new BoxLayout(rightCodePanel, BoxLayout.Y_AXIS));
+		rightCodePanel = new JPanel(new BorderLayout());
 		rightCodePanel.setBorder(BorderFactory.createTitledBorder("Code"));
 //		rightCodePanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createMatteBorder(0, 0, 0, 0, Color.BLACK), "Code"));
-		rightCodePanel.add(house);
+		rightCodePanel.add(house, BorderLayout.CENTER);
 		
 		this.setOrientation(JSplitPane.HORIZONTAL_SPLIT);
 		this.setDividerLocation(400 % mainWindow.getWidth()); // 左侧树的宽度
@@ -203,11 +205,31 @@ public class Model extends JSplitPane {
 		addOrSwitchToTab(open);
 	}
 
+	public void showWelcome(JComponent welcomePanel) {
+		JPanel centered = new JPanel(new GridBagLayout());
+		GridBagConstraints c = new GridBagConstraints();
+		c.gridx = 0;
+		c.gridy = 0;
+		c.anchor = GridBagConstraints.CENTER;
+		centered.add(welcomePanel, c);
+
+		rightCodePanel.removeAll();
+		rightCodePanel.add(centered, BorderLayout.CENTER);
+		rightCodePanel.revalidate();
+		rightCodePanel.repaint();
+	}
+
 	private void addOrSwitchToTab(final OpenFile open) {
 		SwingUtilities.invokeLater(new Runnable() {
 			@Override
 			public void run() {
 				try {
+					if (rightCodePanel.getComponentCount() == 0 || rightCodePanel.getComponent(0) != house) {
+						rightCodePanel.removeAll();
+						rightCodePanel.add(house, BorderLayout.CENTER);
+						rightCodePanel.revalidate();
+						rightCodePanel.repaint();
+					}
 					final String title = open.name;
 					RTextScrollPane rTextScrollPane = open.scrollPane;
 					int index = house.indexOfTab(title);
@@ -246,7 +268,14 @@ public class Model extends JSplitPane {
 	}
 
 	public void closeOpenTab(int index) {
-		RTextScrollPane co = (RTextScrollPane) house.getComponentAt(index);
+		Component component = house.getComponentAt(index);
+		if (!(component instanceof RTextScrollPane)) {
+			if (index >= 0 && index < house.getTabCount()) {
+				house.remove(index);
+			}
+			return;
+		}
+		RTextScrollPane co = (RTextScrollPane) component;
 		RSyntaxTextArea pane = (RSyntaxTextArea) co.getViewport().getView();
 		OpenFile open = null;
 		for (OpenFile file : hmap) {

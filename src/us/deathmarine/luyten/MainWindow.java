@@ -10,6 +10,7 @@
  * - Adjusted the encoding selector position and widened it in the bottom-right status area.
  * - Fixed "List JVM Classes" on Java 9+: ClassLoader.classes is hidden from getDeclaredField, so read the unfiltered field via getDeclaredFields0.
  * - Loaded the full supported encoding list in the status bar and exposed setTextEncoding() for PreferencesDialog.
+ * - Show the About project panel in the Code area on every startup.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -149,7 +150,9 @@ public class MainWindow extends JFrame {
 				}
 			}
 		});
-		jarsTabbedPane.addTab(DEFAULT_TAB, new Model(this));
+		Model defaultModel = new Model(this);
+		jarsTabbedPane.addTab(DEFAULT_TAB, defaultModel);
+		defaultModel.showWelcome(MainMenuBar.createAboutItwinsPane());
 		this.getContentPane().add(jarsTabbedPane);
 
 		JSplitPane spt = this.createJSplitPane(leftBottomPanel, rightBottomPanel);
