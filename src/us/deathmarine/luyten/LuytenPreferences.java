@@ -1,4 +1,6 @@
 /*
+ * Modified by Sodinger on 2026-12-05:
+ * - Added UI language preference (English/Chinese) and a shared list of supported text encodings.
  * Modified by Sodinger on 2026-12-04:
  * - Added persisted text encoding preference for UTF-8/GBK switching.
  *
@@ -13,6 +15,10 @@
  */
 package us.deathmarine.luyten;
 
+import java.nio.charset.Charset;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Do not instantiate this class, get the instance from ConfigSaver. All
  * not-static fields will be saved automatically named by the field's java
@@ -23,11 +29,28 @@ package us.deathmarine.luyten;
 public class LuytenPreferences {
 	public static final String THEME_XML_PATH = "/org/fife/ui/rsyntaxtextarea/themes/";
 	public static final String DEFAULT_THEME_XML = "eclipse.xml";
+	public static final String LANGUAGE_ENGLISH = "en";
+	public static final String LANGUAGE_CHINESE = "zh";
+	public static final String DEFAULT_TEXT_ENCODING = "UTF-8";
+	private static final String[] SUPPORTED_ENCODINGS = {
+			"UTF-8", "GBK", "ISO-8859-1", "US-ASCII", "UTF-16", "UTF-16BE", "UTF-16LE", "Big5", "Shift_JIS"
+	};
+
+	public static String[] supportedEncodings() {
+		List<String> encodings = new ArrayList<>();
+		for (String encoding : SUPPORTED_ENCODINGS) {
+			if (Charset.isSupported(encoding)) {
+				encodings.add(encoding);
+			}
+		}
+		return encodings.toArray(new String[0]);
+	}
 
 	private String themeXml = DEFAULT_THEME_XML;
 	private String fileOpenCurrentDirectory = "";
 	private String fileSaveCurrentDirectory = "";
-	private String textEncoding = "UTF-8";
+	private String textEncoding = DEFAULT_TEXT_ENCODING;
+	private String uiLanguage = LANGUAGE_ENGLISH;
 	private int font_size = 10;
 
 	private boolean isPackageExplorerStyle = true;
@@ -97,6 +120,14 @@ public class LuytenPreferences {
 
 	public void setTextEncoding(String textEncoding) {
 		this.textEncoding = textEncoding;
+	}
+
+	public String getUiLanguage() {
+		return uiLanguage;
+	}
+
+	public void setUiLanguage(String uiLanguage) {
+		this.uiLanguage = uiLanguage;
 	}
 
 	public int getFont_size() {

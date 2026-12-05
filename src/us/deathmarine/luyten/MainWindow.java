@@ -9,6 +9,7 @@
  * - Added a UTF-8/GBK selector in the status bar and applied it to text tab decoding and saving.
  * - Adjusted the encoding selector position and widened it in the bottom-right status area.
  * - Fixed "List JVM Classes" on Java 9+: ClassLoader.classes is hidden from getDeclaredField, so read the unfiltered field via getDeclaredFields0.
+ * - Loaded the full supported encoding list in the status bar and exposed setTextEncoding() for PreferencesDialog.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -98,16 +99,21 @@ public class MainWindow extends JFrame {
 		leftBottomPanel.add(label);
 		// 右下区域
 		JPanel rightBottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
-		encodingComboBox = new JComboBox<>(new String[] { "UTF-8", "GBK" });
+		encodingComboBox = new JComboBox<>(LuytenPreferences.supportedEncodings());
 		encodingComboBox.setPrototypeDisplayValue("UTF-8");
 		encodingComboBox.setPreferredSize(new Dimension(120, 22));
 		encodingComboBox.setToolTipText("Text encoding for opened non-class files");
-		if ("GBK".equalsIgnoreCase(luytenPrefs.getTextEncoding()) && Charset.isSupported("GBK")) {
-			encodingComboBox.setSelectedItem("GBK");
-		} else {
-			encodingComboBox.setSelectedItem("UTF-8");
-			luytenPrefs.setTextEncoding("UTF-8");
+		String savedEncoding = luytenPrefs.getTextEncoding();
+		String matchedEncoding = LuytenPreferences.DEFAULT_TEXT_ENCODING;
+		for (int i = 0; i < encodingComboBox.getItemCount(); i++) {
+			String item = encodingComboBox.getItemAt(i);
+			if (item.equalsIgnoreCase(savedEncoding)) {
+				matchedEncoding = item;
+				break;
+			}
 		}
+		encodingComboBox.setSelectedItem(matchedEncoding);
+		luytenPrefs.setTextEncoding(matchedEncoding);
 		encodingComboBox.addActionListener(e -> {
 			String encoding = (String) encodingComboBox.getSelectedItem();
 			if (encoding == null) {
@@ -606,6 +612,21 @@ public class MainWindow extends JFrame {
 
 	public Charset getSelectedEncoding() {
 		return charsetForName((String) encodingComboBox.getSelectedItem());
+	}
+
+	public void setTextEncoding(String encoding) {
+		if (encoding == null || encoding.trim().isEmpty()) {
+			return;
+		}
+		luytenPrefs.setTextEncoding(encoding);
+		if (!encoding.equalsIgnoreCase((String) encodingComboBox.getSelectedItem())) {
+			encodingComboBox.setSelectedItem(encoding);
+		} else {
+			Model selectedModel = getSelectedModel();
+			if (selectedModel != null) {
+				selectedModel.applyEncodingToCurrentTab(charsetForName(encoding));
+			}
+		}
 	}
 
 	public Model getSelectedModel() {

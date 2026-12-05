@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-05:
+ * - Wired Settings > Preferences to the new PreferencesDialog.
+ *
  * Modified by Sodinger on 2026-12-04:
  * - Rebranded About dialog to ITwins: new itwins.png icon, artifact/version title, author info and clickable project URL; project details now read from ProjectInfoTool.
  *
@@ -444,6 +447,7 @@ public class MainMenuBar extends JMenuBar {
 			}
 		};
 		JMenuItem preferences = new JMenuItem("Preferences");
+		preferences.addActionListener(e -> new PreferencesDialog(mainWindow).setVisible(true));
 		settingsMenu.add(preferences);
 		settingsMenu.addSeparator();
 		flattenSwitchBlocks = new JCheckBoxMenuItem("Flatten Switch Blocks");
