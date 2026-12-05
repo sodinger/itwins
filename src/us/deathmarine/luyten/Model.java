@@ -14,6 +14,7 @@
  * - Applied the Code area font to the Structure tree and kept it in sync on theme/font changes.
  * - Show the welcome panel again when the last Code tab is closed.
  * - Collapse the corresponding Structure tree node when a Code tab is closed.
+ * - deprecated structure font same as code font
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1483,7 +1484,13 @@ public class Model extends JSplitPane {
 		return state;
 	}
 
+	/**
+	 * set structure font  same to code font
+	 * @deprecated
+	 * @param codeFont
+	 */
 	public void applyStructureFont(Font codeFont) {
+		/*
 		if (tree == null) {
 			return;
 		}
@@ -1499,6 +1506,7 @@ public class Model extends JSplitPane {
 		if (renderer instanceof JComponent) {
 			((JComponent) renderer).setFont(font);
 		}
+		*/
 	}
 
 	public Theme getTheme() {
