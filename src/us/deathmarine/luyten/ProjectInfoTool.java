@@ -1,6 +1,8 @@
 /*
  * Created by Sodinger on 2026-11-26.
  * - Reads project-info.properties and exposes groupId/artifactId/version.
+ * Modified by Sodinger on 2026-12-05:
+ * - Load project-info.properties as UTF-8 so Chinese metadata (description) is not mojibake.
  * Modified by Sodinger on 2026-12-04:
  * - Added getAuthor/getDescription/getUrl accessors for the new project metadata properties.
  * Copyright (c) 2026, Sodinger.
@@ -13,6 +15,8 @@ package us.deathmarine.luyten;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
 public class ProjectInfoTool {
@@ -22,7 +26,7 @@ public class ProjectInfoTool {
     static {
         try (InputStream is = ProjectInfoTool.class.getResourceAsStream("/resources/project-info.properties")) {
             if (is != null) {
-                props.load(is);
+                props.load(new InputStreamReader(is, StandardCharsets.UTF_8));
             }
         } catch (IOException e) {
             e.printStackTrace();

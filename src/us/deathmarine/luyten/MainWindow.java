@@ -52,7 +52,7 @@ import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 public class MainWindow extends JFrame {
 	private static final long serialVersionUID = 5265556630724988013L;
 
-	private static final String TITLE = "Luyten";
+	private static final String TITLE = ProjectInfoTool.getDescription(); // "Luyten";
 	private static final String DEFAULT_TAB = "#DEFAULT";
 
 	private final JProgressBar bar;
@@ -83,7 +83,8 @@ public class MainWindow extends JFrame {
 		this.setShowFindAllBoxOnMainWindowFocus();
 		this.setQuitOnWindowClosing();
 		this.setTitle(TITLE);
-		this.setIconImage(LuytenTool.INSTANCE.getImage("/resources/Luyten.png"));
+		this.setIconImage(LuytenTool.INSTANCE.getImage("/resources/itwins.png"));
+//		this.setIconImage(LuytenTool.INSTANCE.getImage("/resources/Luyten.png"));
 //		this.setIconImage(new ImageIcon(LuytenTool.LUYTEN_TOOL.getImage("/resources/Luyten.png")).getImage());
 
 		// 左下区域
