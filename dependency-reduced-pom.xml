@@ -237,6 +237,7 @@
   </repositories>
   <properties>
     <maven.compiler.encoding>UTF-8</maven.compiler.encoding>
+    <flatlaf.version>3.8</flatlaf.version>
     <procyon.version>0.6.0</procyon.version>
     <rsyntaxtextarea.version>4.0.2</rsyntaxtextarea.version>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>

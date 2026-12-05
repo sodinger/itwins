@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-05:
+ * - Use FlatLaf as the global flat look and feel at startup.
+ *
  * Modified by Sodinger on 2026-12-04:
  * - Initialize LogUtil at startup and log lifecycle/single-instance events.
  *
@@ -49,6 +52,8 @@ import javax.swing.border.BevelBorder;
 import javax.swing.border.CompoundBorder;
 import javax.swing.text.DefaultEditorKit;
 
+import com.formdev.flatlaf.FlatLightLaf;
+
 /**
  * Starter, the main class
  */
@@ -78,9 +83,13 @@ public class Luyten {
 		}));
 
 		try {
-			UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+			FlatLightLaf.setup();
 		} catch (Exception e) {
-			e.printStackTrace();
+			LogUtil.error("Unable to set FlatLaf look and feel, falling back to system L&F", e);
+			try {
+				UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+			} catch (Exception ignored) {
+			}
 		}
 
 		// for TotalCommander External Viewer setting:

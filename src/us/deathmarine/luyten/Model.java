@@ -14,6 +14,7 @@
  * - Applied the Code area font to the Structure tree and kept it in sync on theme/font changes.
  * - Show the welcome panel again when the last Code tab is closed.
  * - Collapse the corresponding Structure tree node when a Code tab is closed.
+ * - Removed RoundedTabbedPaneUI so FlatLaf paints Code tabs uniformly.
  * - deprecated structure font same as code font
  *
  * Originally Copyright (c) 2019, Deathmarine.
@@ -62,7 +63,6 @@ import javax.swing.tree.TreeCellRenderer;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
-import javax.swing.plaf.basic.BasicTabbedPaneUI;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.FontUtil;
@@ -91,7 +91,6 @@ public class Model extends JSplitPane {
 
 	private static final long MAX_JAR_FILE_SIZE_BYTES = 10_000_000_000L;
 	private static final long MAX_UNPACKED_FILE_SIZE_BYTES = 10_000_000L;
-	private static final Color ACTIVE_TAB_BACKGROUND = new Color(33, 150, 243);
 	private static final Color ACTIVE_TAB_FOREGROUND = Color.BLACK;
 
 	private static final LuytenTypeLoader typeLoader = new LuytenTypeLoader();
@@ -160,7 +159,6 @@ public class Model extends JSplitPane {
 		leftTreePanel.add(new JScrollPane(tree));
 
 		house = new JTabbedPane();
-		house.setUI(new RoundedTabbedPaneUI());
 		house.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
 		house.addChangeListener(new TabChangeListener());
 		house.addMouseListener(new MouseAdapter() {
@@ -715,41 +713,6 @@ public class Model extends JSplitPane {
 
 		public String getKey() {
 			return key;
-		}
-	}
-
-	private static class RoundedTabbedPaneUI extends BasicTabbedPaneUI {
-		@Override
-		protected void paintTabBackground(Graphics g, int tabPlacement, int tabIndex,
-				int x, int y, int w, int h, boolean isSelected) {
-			Graphics2D g2 = (Graphics2D) g.create();
-			try {
-				g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-				Color background = isSelected
-						? ACTIVE_TAB_BACKGROUND
-						: getInactiveTabBackground(tabIndex);
-				int arc = Math.min(12, Math.min(w, h));
-				g2.setColor(background);
-				g2.fillRoundRect(x, y, w, h, arc, arc);
-			} finally {
-				g2.dispose();
-			}
-		}
-
-		private Color getInactiveTabBackground(int tabIndex) {
-			Component component = tabPane.getComponentAt(tabIndex);
-			String title = tabPane.getTitleAt(tabIndex);
-			int seed = (title == null ? 0 : title.hashCode())
-					^ (component == null ? tabIndex : System.identityHashCode(component));
-			float hue = ((seed & 0x7fffffff) % 360) / 360f;
-			// 把 0.16f 改成 0.30f 会更鲜艳，0.93f 改成 0.88f 会更深一些
-			return Color.getHSBColor(hue, 0.16f, 0.93f);
-		}
-
-		@Override
-		protected void paintTabBorder(Graphics g, int tabPlacement, int tabIndex,
-				int x, int y, int w, int h, boolean isSelected) {
-			// 不绘制 tab 边框，避免出现黑色描边
 		}
 	}
 

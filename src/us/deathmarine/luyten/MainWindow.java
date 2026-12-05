@@ -12,6 +12,11 @@
  * - Loaded the full supported encoding list in the status bar and exposed setTextEncoding() for PreferencesDialog.
  * - Show the About project panel in the Code area on every startup.
  * - Added onCodeFontChanged() to keep the Structure tree font in sync with the Code area.
+ * - Replaced status bar BevelBorders with flat borders for FlatLaf.
+ * - Removed the custom BasicTabbedPaneUI; FlatLaf now paints jar tabs.
+ * - Welcome view is now the content pane directly (no default tab header); switching to jar tabs on first file open.
+ * - Fixed status bar divider drag by removing fixed getDividerLocation() overrides.
+ * - Aligned status bar divider with the Structure/Code divider width.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -44,8 +49,6 @@ import java.util.*;
 import java.util.concurrent.Callable;
 
 import javax.swing.*;
-import javax.swing.border.BevelBorder;
-import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 
@@ -56,9 +59,9 @@ public class MainWindow extends JFrame {
 	private static final long serialVersionUID = 5265556630724988013L;
 
 	private static final String TITLE = ProjectInfoTool.getDescription(); // "Luyten";
-	private static final String DEFAULT_TAB = "#DEFAULT";
 
 	private final JProgressBar bar;
+	private final Model defaultModel;
 	private final JLabel label;
 	private final JComboBox<String> encodingComboBox;
 	FindBox findBox;
@@ -95,8 +98,7 @@ public class MainWindow extends JFrame {
 		label = new JLabel();
 		label.setHorizontalAlignment(JLabel.LEFT);
 		
-		leftBottomPanel.setBorder(new BevelBorder(BevelBorder.RAISED));
-//		leftBottomPanel.setBorder(new MatteBorder(0, 0, 0, 0, Color.CYAN));
+		leftBottomPanel.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
 		leftBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 2, 32));
 		leftBottomPanel.add(label);
 		// 右下区域
@@ -133,28 +135,15 @@ public class MainWindow extends JFrame {
 		bar.setStringPainted(true);
 		bar.setOpaque(false);
 		bar.setVisible(false);
-		rightBottomPanel.setBorder(BorderFactory.createCompoundBorder(
-				new BevelBorder(BevelBorder.RAISED),
-				BorderFactory.createEmptyBorder(0, 4, 0, 10)));
+		rightBottomPanel.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 10));
 		rightBottomPanel.setPreferredSize(new Dimension(this.getWidth() / 3, 32));
 		rightBottomPanel.add(encodingComboBox);
 		rightBottomPanel.add(bar);
 
 		jarsTabbedPane = new JTabbedPane(SwingConstants.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
-		jarsTabbedPane.setUI(new BasicTabbedPaneUI() {
-			@Override
-			protected int calculateTabAreaHeight(int tab_placement, int run_count, int max_tab_height) {
-				if (jarsTabbedPane.indexOfTab(DEFAULT_TAB) == -1) {
-					return super.calculateTabAreaHeight(tab_placement, run_count, max_tab_height);
-				} else {
-					return 0;
-				}
-			}
-		});
-		Model defaultModel = new Model(this);
-		jarsTabbedPane.addTab(DEFAULT_TAB, defaultModel);
+		defaultModel = new Model(this);
 		defaultModel.showWelcome(MainMenuBar.createAboutItwinsPane());
-		this.getContentPane().add(jarsTabbedPane);
+		this.getContentPane().add(defaultModel, BorderLayout.CENTER);
 
 		JSplitPane spt = this.createJSplitPane(leftBottomPanel, rightBottomPanel);
 		this.add(spt, BorderLayout.SOUTH);
@@ -189,35 +178,25 @@ public class MainWindow extends JFrame {
 	}
 
 	private JSplitPane createJSplitPane(JPanel panel1, JPanel panel2) {
-		JSplitPane spt = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel1, panel2) {
-			private static final long serialVersionUID = 2189946972124687305L;
-			private final int location = 400;
-
-			{
-				setDividerLocation(location);
-			}
-
-			@Override
-			public int getDividerLocation() {
-				return location;
-			}
-
-			@Override
-			public int getLastDividerLocation() {
-				return location;
-			}
-		};
-		spt.setBorder(new BevelBorder(BevelBorder.RAISED));
+		JSplitPane spt = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panel1, panel2);
+		spt.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UIManager.getColor("Separator.foreground")));
 		spt.setPreferredSize(new Dimension(this.getWidth(), 40));
+		spt.setDividerLocation(400 % this.getWidth());
 		return spt;
 	}
 
-	private void createDefaultTab() {
-		jarsTabbedPane.addTab(DEFAULT_TAB, new Model(this));
+	private void showWelcomeView() {
+		this.getContentPane().remove(jarsTabbedPane);
+		this.getContentPane().add(defaultModel, BorderLayout.CENTER);
+		this.getContentPane().revalidate();
+		this.getContentPane().repaint();
 	}
 
-	private void removeDefaultTab() {
-		jarsTabbedPane.remove(jarsTabbedPane.indexOfTab(DEFAULT_TAB));
+	private void showJarTabs() {
+		this.getContentPane().remove(defaultModel);
+		this.getContentPane().add(jarsTabbedPane, BorderLayout.CENTER);
+		this.getContentPane().revalidate();
+		this.getContentPane().repaint();
 	}
 
 	public void onOpenFileMenu() {
@@ -238,11 +217,13 @@ public class MainWindow extends JFrame {
 //			jarsTabbedPane.remove(index);
 			
 			// 这3行，重复打开相同的文件，不会导致tab重复显示，不清空原先打开的文件
+			showJarTabs();
 			int index = jarsTabbedPane.indexOfTab(file.getName());
 			jarsTabbedPane.setSelectedIndex(index);
 			return new Model(this);
 		}
 
+		showJarTabs();
 		Model jarModel = new Model(this);
 		jarModel.loadFile(file);
 		jarModels.put(file.getAbsolutePath(), jarModel);
@@ -258,15 +239,12 @@ public class MainWindow extends JFrame {
 				jarModels.remove(file.getAbsolutePath());
 				jarsTabbedPane.remove(index);
 				if (jarsTabbedPane.getTabCount() == 0) {
-					createDefaultTab();
+					showWelcomeView();
 				}
 				return null;
 			}
 		});
 		jarsTabbedPane.setTabComponentAt(index, tabUI);
-		if (jarsTabbedPane.indexOfTab(DEFAULT_TAB) != -1 && jarsTabbedPane.getTabCount() > 1) {
-			removeDefaultTab();
-		}
 		return jarModel;
 	}
 
@@ -289,7 +267,7 @@ public class MainWindow extends JFrame {
 			jarModels.remove(openedFile.getAbsolutePath());
 		}
 		if (jarsTabbedPane.getTabCount() == 0) {
-			createDefaultTab();
+			showWelcomeView();
 		}
 	}
 
@@ -641,7 +619,8 @@ public class MainWindow extends JFrame {
 	}
 
 	public Model getSelectedModel() {
-		return (Model) jarsTabbedPane.getSelectedComponent();
+		Model selected = (Model) jarsTabbedPane.getSelectedComponent();
+		return selected != null ? selected : defaultModel;
 	}
 
 	public JProgressBar getBar() {

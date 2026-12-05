@@ -32,9 +32,15 @@
 		<rsyntaxtextarea.version>4.0.2</rsyntaxtextarea.version>
 		<launch4j.version>2.7.0</launch4j.version>
 		<AppleJavaExtensions.version>1.4</AppleJavaExtensions.version>
+		<flatlaf.version>3.8</flatlaf.version>
 	</properties>
 
 	<dependencies>
+		<dependency>
+			<groupId>com.formdev</groupId>
+			<artifactId>flatlaf</artifactId>
+			<version>${flatlaf.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>com.fifesoft</groupId>
 			<artifactId>rsyntaxtextarea</artifactId>

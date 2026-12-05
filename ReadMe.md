@@ -61,6 +61,8 @@ We use maven to handle our dependencies.
  - Structure 区域字体改为与 Code 区域一致（主题字体 + 偏好字号），主题切换、Ctrl+滚轮和字体对话框调整后同步更新。
  - Code 区域最后一个 tab 关闭后重新显示欢迎界面；关闭单个类 tab 时自动收起 Structure 中对应的类节点。
  - 移除每次编译都会联网下载 macOS stub 的 `download-maven-plugin`，打包改为直接使用 `src/resources/universalJavaApplicationStub.sh`，避免构建因网络下载长时间挂起。
+ - 引入 FlatLaf 3.8，启动时切换为全局扁平化外观（失败回退系统 L&F）；状态栏左右区域移除 BevelBorder 改为扁平边框；移除自定义 `RoundedTabbedPaneUI` 和 `BasicTabbedPaneUI`，统一由 FlatLaf 绘制页签；欢迎页改为直接放在内容区，消除启动时的空白页签头。
+ - 修复状态栏左右区域分隔条无法拖动：移除固定返回 400 的 `getDividerLocation()`/`getLastDividerLocation()` 重写；初始位置改为与 Structure/Code 分隔条一致的左侧宽度。
  - 弃用applyStructureFont并注释其字体同步逻辑，Structure区域不再跟随Code字体变化
 2. 2026-12-04：
  - 品牌切换为 ITwins：`pom.xml`（及生成的 `dependency-reduced-pom.xml`）中 artifactId 改为 `luyten.itwins`，补充项目描述、URL、开发者、组织与创建年份等元数据，并统一 UTF-8 编译编码配置。
