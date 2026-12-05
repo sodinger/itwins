@@ -12,6 +12,8 @@
  * Modified by Sodinger on 2026-12-05:
  * - Added a centered welcome panel directly in the Code area (no tab placeholder) and made closeOpenTab tolerate non-editor tabs.
  * - Applied the Code area font to the Structure tree and kept it in sync on theme/font changes.
+ * - Show the welcome panel again when the last Code tab is closed.
+ * - Collapse the corresponding Structure tree node when a Code tab is closed.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -271,12 +273,19 @@ public class Model extends JSplitPane {
 		});
 	}
 
+	private void showWelcomeIfNoTabs() {
+		if (house.getTabCount() == 0) {
+			showWelcome(MainMenuBar.createAboutItwinsPane());
+		}
+	}
+
 	public void closeOpenTab(int index) {
 		Component component = house.getComponentAt(index);
 		if (!(component instanceof RTextScrollPane)) {
 			if (index >= 0 && index < house.getTabCount()) {
 				house.remove(index);
 			}
+			showWelcomeIfNoTabs();
 			return;
 		}
 		RTextScrollPane co = (RTextScrollPane) component;
@@ -292,7 +301,49 @@ public class Model extends JSplitPane {
 		}
 		house.remove(co);
 		if (open != null) {
+			collapseTreeNodeForOpenFile(open);
 			open.close();
+		}
+		showWelcomeIfNoTabs();
+	}
+
+	private void collapseTreeNodeForOpenFile(OpenFile open) {
+		if (open == null || tree == null || tree.getModel().getRoot() == null) {
+			return;
+		}
+		String path = open.path;
+		if (path == null || path.isEmpty()) {
+			return;
+		}
+		DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree.getModel().getRoot();
+		Enumeration<TreeNode> nodes = root.depthFirstEnumeration();
+		while (nodes.hasMoreElements()) {
+			DefaultMutableTreeNode node = (DefaultMutableTreeNode) nodes.nextElement();
+			TreeNodeUserObject userObject = getUserObject(node);
+			if (userObject == null
+					|| (userObject.getKind() != TreeNodeUserObject.NodeKind.CLASS
+							&& userObject.getKind() != TreeNodeUserObject.NodeKind.FILE)) {
+				continue;
+			}
+			StringBuilder nodePath = new StringBuilder();
+			Object[] pathComponents = node.getPath();
+			for (int i = 1; i < pathComponents.length; i++) {
+				TreeNodeUserObject part = getUserObject((DefaultMutableTreeNode) pathComponents[i]);
+				if (part == null) {
+					continue;
+				}
+				if (nodePath.length() > 0) {
+					nodePath.append("/");
+				}
+				nodePath.append(part.getOriginalName());
+			}
+			String fullPath = nodePath.toString();
+			if (path.equals(fullPath)
+					|| path.equals(StringUtilities.removeRight(fullPath, ".class"))
+					|| path.equals(StringUtilities.removeRight(fullPath, ".java"))) {
+				tree.collapsePath(new TreePath(node.getPath()));
+				return;
+			}
 		}
 	}
 
@@ -1248,6 +1299,7 @@ public class Model extends JSplitPane {
 			}
 			co.close();
 		}
+		showWelcomeIfNoTabs();
 
 		final State oldState = state;
 		Model.this.state = null;
