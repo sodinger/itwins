@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-06:
+ * - Build the layout on contentPane so the dialog is not blank under FlatLaf.
+ *
  * Modified by Sodinger on 2026-11-26:
  * - Made UI fields and constructor parameters final.
  *
@@ -152,8 +155,8 @@ public class FindAllBox extends JDialog {
 		this.setBounds(x, y, center.width, center.height);
 		this.setResizable(false);
 
-		GroupLayout layout = new GroupLayout(getRootPane());
-		getRootPane().setLayout(layout);
+		GroupLayout layout = new GroupLayout(getContentPane());
+		getContentPane().setLayout(layout);
 		layout.setAutoCreateGaps(true);
 		layout.setAutoCreateContainerGaps(true);
 
@@ -354,8 +357,8 @@ public class FindAllBox extends JDialog {
 	}
 
 	public void setStatus(String text) {
-		if (text.length() > 25) {
-			this.statusLabel.setText("Searching in file: ..." + text.substring(text.length() - 25));
+		if (text.length() > 50) {
+			this.statusLabel.setText("Searching in file: ..." + text.substring(text.length() - 50));
 		} else {
 			this.statusLabel.setText("Searching in file: " + text);
 		}

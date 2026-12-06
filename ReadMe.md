@@ -65,6 +65,8 @@ We use maven to handle our dependencies.
  - 修复状态栏左右区域分隔条无法拖动：移除固定返回 400 的 `getDividerLocation()`/`getLastDividerLocation()` 重写；初始位置改为与 Structure/Code 分隔条一致的左侧宽度。
  - Code 页签关闭按钮改用 FlatLaf 的 `FlatTabbedPaneCloseIcon` 圆形关闭图标。
  - 弃用applyStructureFont并注释其字体同步逻辑，Structure区域不再跟随Code字体变化
+ - Code 页签关闭按钮改用自定义红色叉图标（`RedCrossCloseIcon`）。
+ - 修复 FlatLaf 下 Find / Find All 弹窗空白：布局从 `rootPane` 改为 `contentPane`。
 2. 2026-12-04：
  - 品牌切换为 ITwins：`pom.xml`（及生成的 `dependency-reduced-pom.xml`）中 artifactId 改为 `luyten.itwins`，补充项目描述、URL、开发者、组织与创建年份等元数据，并统一 UTF-8 编译编码配置。
  - 新增图标资源 `src/resources/itwins.png`；About 对话框改用新图标（128×128 缩放），标题显示 artifactId 与版本，增加作者信息和可点击的项目主页链接。

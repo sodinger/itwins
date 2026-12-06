@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-06:
+ * - Build the layout on contentPane so the dialog is not blank under FlatLaf.
+ *
  * Modified by Sodinger on 2026-11-26:
  * - Only added the modification/attribution header; no functional change.
  *
@@ -102,8 +105,8 @@ public class FindBox extends JDialog {
 		this.setBounds(x, y, center.width, center.height);
 		this.setResizable(false);
 
-		GroupLayout layout = new GroupLayout(getRootPane());
-		getRootPane().setLayout(layout);
+		GroupLayout layout = new GroupLayout(getContentPane());
+		getContentPane().setLayout(layout);
 		layout.setAutoCreateGaps(true);
 		layout.setAutoCreateContainerGaps(true);
 
