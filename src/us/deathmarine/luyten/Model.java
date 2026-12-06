@@ -15,6 +15,7 @@
  * - Show the welcome panel again when the last Code tab is closed.
  * - Collapse the corresponding Structure tree node when a Code tab is closed.
  * - Removed RoundedTabbedPaneUI so FlatLaf paints Code tabs uniformly.
+ * - Replaced the PNG tab close icon with FlatLaf's FlatTabbedPaneCloseIcon.
  * - deprecated structure font same as code font
  *
  * Originally Copyright (c) 2019, Deathmarine.
@@ -63,6 +64,8 @@ import javax.swing.tree.TreeCellRenderer;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
+import com.formdev.flatlaf.icons.FlatTabbedPaneCloseIcon;
+
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
 import org.fife.ui.rtextarea.FontUtil;
@@ -718,8 +721,7 @@ public class Model extends JSplitPane {
 
 	static class Tab extends JPanel {
 		private final JLabel tabTitle;
-		// icon_close.png
-		private final JLabel closeButton = new JLabel(new ImageIcon(LuytenTool.INSTANCE.getImage("/resources/icons8-cancel-16.png")));
+		private final JLabel closeButton = new JLabel(new FlatTabbedPaneCloseIcon());
 
 		public Tab(String title, final Callable<Void> onCloseTabAction) {
 			super(new GridBagLayout());
