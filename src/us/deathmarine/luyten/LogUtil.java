@@ -2,6 +2,8 @@
  * Created by Sodinger on 2026-12-04.
  * - Captures System.out/System.err and uncaught exceptions into itwins.log
  *   next to the running jar/exe.
+ * Modified by Sodinger on 2026-12-06:
+ * - Added action() for user operation logging.
  * Copyright (c) 2026, Sodinger.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -76,6 +78,10 @@ public final class LogUtil {
         if (throwable != null) {
             throwable.printStackTrace(System.err);
         }
+    }
+
+    public static void action(String message) {
+        info("[ACTION] " + message);
     }
 
     private static PrintStream tee(PrintStream original, PrintStream fileOut) {

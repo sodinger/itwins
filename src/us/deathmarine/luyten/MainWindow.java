@@ -208,6 +208,7 @@ public class MainWindow extends JFrame {
 	}
 	
 	public Model loadNewFile(final File file) {
+		LogUtil.action("Open file: " + (file == null ? "<null>" : file.getAbsolutePath()));
 		// In case we open the same file again
 		// we remove the old entry to force a refresh
 		if (jarModels.containsKey(file.getAbsolutePath())) {
@@ -252,6 +253,7 @@ public class MainWindow extends JFrame {
 	 * 使用File -> Close File(Ctrl+W) 关闭文件时触发
 	 */
 	public void onCloseFileMenu() {
+		LogUtil.action("Close file");
 		Model selectedModel = this.getSelectedModel();
 		if (selectedModel == null) {
 			return;
@@ -272,6 +274,7 @@ public class MainWindow extends JFrame {
 	}
 
 	public void onSaveAsMenu() {
+		LogUtil.action("Save As");
 		RSyntaxTextArea pane = this.getSelectedModel().getCurrentTextArea();
 		if (pane == null) {
 			return;
@@ -288,6 +291,7 @@ public class MainWindow extends JFrame {
 	}
 
 	public void onSaveAllMenu() {
+		LogUtil.action("Save All");
 		File openedFile = this.getSelectedModel().getOpenedFile();
 		if (openedFile == null) {
 			return;
@@ -325,6 +329,7 @@ public class MainWindow extends JFrame {
 	}
 
 	public void onFindMenu() {
+		LogUtil.action("Find opened");
 		try {
 			RSyntaxTextArea pane = this.getSelectedModel().getCurrentTextArea();
 			if (pane != null) {
@@ -339,6 +344,7 @@ public class MainWindow extends JFrame {
 	}
 
 	public void onFindAllMenu() {
+		LogUtil.action("Find All opened");
 		try {
 			if (findAllBox == null) {
 				findAllBox = new FindAllBox(this);
@@ -458,12 +464,14 @@ public class MainWindow extends JFrame {
 	}
 
 	public void onSettingsChanged() {
+		LogUtil.action("Settings changed");
 		for (Model jarModel : jarModels.values()) {
 			jarModel.updateOpenClasses();
 		}
 	}
 
 	public void onTreeSettingsChanged() {
+		LogUtil.action("Tree settings changed");
 		for (Model jarModel : jarModels.values()) {
 			jarModel.updateTree();
 		}

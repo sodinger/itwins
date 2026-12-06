@@ -233,6 +233,7 @@ public class Luyten {
 	 *
      */
 	public static void showExceptionDialog(String message, Exception e) {
+		LogUtil.error("Exception dialog: " + message, e);
 		StringWriter sw = new StringWriter();
 		PrintWriter pw = new PrintWriter(sw);
 		e.printStackTrace(pw);
