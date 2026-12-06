@@ -1,6 +1,8 @@
 /*
  * Created by Sodinger on 2026-12-05.
  * - Preferences dialog for UI language and text encoding.
+ * Modified by Sodinger on 2026-12-06:
+ * - Dialog texts use i18n; language change refreshes the UI.
  * Copyright (c) 2026, Sodinger.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,12 +31,12 @@ public class PreferencesDialog extends JDialog {
     private final JComboBox<String> encodingCombo;
 
     public PreferencesDialog(MainWindow owner) {
-        super(owner, "Preferences", ModalityType.APPLICATION_MODAL);
+        super(owner, I18n.getString("preferences.title"), ModalityType.APPLICATION_MODAL);
         this.mainWindow = owner;
         this.preferences = ConfigSaver.getLoadedInstance().getLuytenPreferences();
 
-        JRadioButton englishRadio = new JRadioButton("English");
-        chineseRadio = new JRadioButton("中文");
+        JRadioButton englishRadio = new JRadioButton(I18n.getString("preferences.language.english"));
+        chineseRadio = new JRadioButton(I18n.getString("preferences.language.chinese"));
         ButtonGroup languageGroup = new ButtonGroup();
         languageGroup.add(englishRadio);
         languageGroup.add(chineseRadio);
@@ -67,22 +69,22 @@ public class PreferencesDialog extends JDialog {
         c.anchor = GridBagConstraints.WEST;
         c.gridx = 0;
         c.gridy = 0;
-        content.add(new JLabel("Language:"), c);
+        content.add(new JLabel(I18n.getString("preferences.language")), c);
         c.gridx = 1;
         content.add(languagePanel, c);
         c.gridx = 0;
         c.gridy = 1;
-        content.add(new JLabel("Text encoding:"), c);
+        content.add(new JLabel(I18n.getString("preferences.textEncoding")), c);
         c.gridx = 1;
         content.add(encodingCombo, c);
 
-        JButton okButton = new JButton("OK");
+        JButton okButton = new JButton(I18n.getString("common.ok"));
         okButton.setPreferredSize(new Dimension(80, 24));
         okButton.addActionListener(e -> {
             apply();
             dispose();
         });
-        JButton cancelButton = new JButton("Cancel");
+        JButton cancelButton = new JButton(I18n.getString("common.cancel"));
         cancelButton.setPreferredSize(new Dimension(80, 24));
         cancelButton.addActionListener(e -> dispose());
 
@@ -103,9 +105,15 @@ public class PreferencesDialog extends JDialog {
     }
 
     private void apply() {
-        preferences.setUiLanguage(chineseRadio.isSelected()
+        String oldLanguage = preferences.getUiLanguage();
+        String newLanguage = chineseRadio.isSelected()
                 ? LuytenPreferences.LANGUAGE_CHINESE
-                : LuytenPreferences.LANGUAGE_ENGLISH);
+                : LuytenPreferences.LANGUAGE_ENGLISH;
+        preferences.setUiLanguage(newLanguage);
         mainWindow.setTextEncoding((String) encodingCombo.getSelectedItem());
+        if (!newLanguage.equals(oldLanguage)) {
+            LogUtil.action("UI language changed to " + newLanguage);
+            mainWindow.onLanguageChanged();
+        }
     }
 }

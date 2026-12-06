@@ -17,6 +17,10 @@
  * - Welcome view is now the content pane directly (no default tab header); switching to jar tabs on first file open.
  * - Fixed status bar divider drag by removing fixed getDividerLocation() overrides.
  * - Aligned status bar divider with the Structure/Code divider width.
+ * - Added onLanguageChanged() to rebuild the menu bar with new locale texts.
+ *
+ * Modified by Sodinger on 2026-12-06:
+ * - Refreshed Structure/Code area titles on the default view and all loaded models when UI language changes.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -475,6 +479,17 @@ public class MainWindow extends JFrame {
 		for (Model jarModel : jarModels.values()) {
 			jarModel.updateTree();
 		}
+	}
+
+	public void onLanguageChanged() {
+		mainMenuBar = new MainMenuBar(this);
+		this.setJMenuBar(mainMenuBar);
+		defaultModel.refreshI18n();
+		for (Model jarModel : jarModels.values()) {
+			jarModel.refreshI18n();
+		}
+		this.revalidate();
+		this.repaint();
 	}
 
 	public void onFileDropped(File file) {

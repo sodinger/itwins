@@ -68,6 +68,8 @@ We use maven to handle our dependencies.
  - Code 页签关闭按钮改用自定义红色叉图标（`RedCrossCloseIcon`）。
  - 修复 FlatLaf 下 Find / Find All 弹窗空白：布局从 `rootPane` 改为 `contentPane`。
  - 增强 `itwins.log` 发布版排查能力：记录打开/关闭/另存/全部保存/查找等用户操作，异常弹窗统一写 error 日志，资源关闭失败不再静默忽略。
+ - 实现语言选择功能：Preferences 对话框文本与全部菜单项改为从 i18n 资源包读取，切换语言后自动重建菜单栏即时生效。
+ - 修复语言切换后 Structure/Code 区域标题未转换：统一使用 `area.structure` / `area.code` 资源键，并在 `MainWindow.onLanguageChanged()` 中刷新默认视图和所有已打开模型。
 2. 2026-12-04：
  - 品牌切换为 ITwins：`pom.xml`（及生成的 `dependency-reduced-pom.xml`）中 artifactId 改为 `luyten.itwins`，补充项目描述、URL、开发者、组织与创建年份等元数据，并统一 UTF-8 编译编码配置。
  - 新增图标资源 `src/resources/itwins.png`；About 对话框改用新图标（128×128 缩放），标题显示 artifactId 与版本，增加作者信息和可点击的项目主页链接。

@@ -1,4 +1,7 @@
 /*
+ * Modified by Sodinger on 2026-12-06:
+ * - All menu texts now come from the i18n resource bundle.
+ *
  * Modified by Sodinger on 2026-12-05:
  * - Wired Settings > Preferences to the new PreferencesDialog.
  * - Extracted the About project panel into createAboutItwinsPane() for reuse on the welcome page.
@@ -80,23 +83,23 @@ public class MainMenuBar extends JMenuBar {
 		settings = configSaver.getDecompilerSettings();
 		luytenPrefs = configSaver.getLuytenPreferences();
 
-		final JMenu fileMenu = new JMenu("File");
-		fileMenu.add(new JMenuItem("..."));
+		final JMenu fileMenu = new JMenu(I18n.getString("menu.file"));
+		fileMenu.add(new JMenuItem(I18n.getString("common.loading")));
 		this.add(fileMenu);
-		final JMenu editMenu = new JMenu("Edit");
-		editMenu.add(new JMenuItem("..."));
+		final JMenu editMenu = new JMenu(I18n.getString("menu.edit"));
+		editMenu.add(new JMenuItem(I18n.getString("common.loading")));
 		this.add(editMenu);
-		final JMenu themesMenu = new JMenu("Themes");
-		themesMenu.add(new JMenuItem("..."));
+		final JMenu themesMenu = new JMenu(I18n.getString("menu.themes"));
+		themesMenu.add(new JMenuItem(I18n.getString("common.loading")));
 		this.add(themesMenu);
-		final JMenu operationMenu = new JMenu("Operation");
-		operationMenu.add(new JMenuItem("..."));
+		final JMenu operationMenu = new JMenu(I18n.getString("menu.operation"));
+		operationMenu.add(new JMenuItem(I18n.getString("common.loading")));
 		this.add(operationMenu);
-		final JMenu settingsMenu = new JMenu("Settings");
-		settingsMenu.add(new JMenuItem("..."));
+		final JMenu settingsMenu = new JMenu(I18n.getString("menu.settings"));
+		settingsMenu.add(new JMenuItem(I18n.getString("common.loading")));
 		this.add(settingsMenu);
-		final JMenu helpMenu = new JMenu("Help");
-		helpMenu.add(new JMenuItem("..."));
+		final JMenu helpMenu = new JMenu(I18n.getString("menu.help"));
+		helpMenu.add(new JMenuItem(I18n.getString("common.loading")));
 		this.add(helpMenu);
 
 		// start quicker
@@ -185,7 +188,7 @@ public class MainMenuBar extends JMenuBar {
 	 */
 	private void buildFileMenu(final JMenu fileMenu) {
 		fileMenu.removeAll();
-		JMenuItem menuItem = new JMenuItem("Open File...");
+		JMenuItem menuItem = new JMenuItem(I18n.getString("menu.file.open"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_O, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -197,7 +200,7 @@ public class MainMenuBar extends JMenuBar {
 		fileMenu.add(menuItem);
 		fileMenu.addSeparator();
 
-		menuItem = new JMenuItem("Close File");
+		menuItem = new JMenuItem(I18n.getString("menu.file.close"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_W, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -216,7 +219,7 @@ public class MainMenuBar extends JMenuBar {
 		fileMenu.add(menuItem);
 		fileMenu.addSeparator();
 
-		menuItem = new JMenuItem("Save As...");
+		menuItem = new JMenuItem(I18n.getString("menu.file.saveAs"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -227,7 +230,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		fileMenu.add(menuItem);
 
-		menuItem = new JMenuItem("Save All...");
+		menuItem = new JMenuItem(I18n.getString("menu.file.saveAll"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_E, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -239,10 +242,10 @@ public class MainMenuBar extends JMenuBar {
 		fileMenu.add(menuItem);
 		fileMenu.addSeparator();
 
-		recentFiles = new JMenu("Recent Files");
+		recentFiles = new JMenu(I18n.getString("menu.file.recentFiles"));
 		fileMenu.add(recentFiles);
 		
-		clearRecentFiles = new JMenuItem("Clear Recent Files");
+		clearRecentFiles = new JMenuItem(I18n.getString("menu.file.clearRecentFiles"));
 		clearRecentFiles.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -258,7 +261,7 @@ public class MainMenuBar extends JMenuBar {
 		// Only add the exit command for non-OS X. OS X handles its close
 		// automatically
 		if (!Boolean.getBoolean("apple.laf.useScreenMenuBar")) {
-			menuItem = new JMenuItem("Exit");
+			menuItem = new JMenuItem(I18n.getString("menu.file.exit"));
 			menuItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F4, InputEvent.ALT_MASK));
 			menuItem.addActionListener(new ActionListener() {
 				@Override
@@ -276,19 +279,19 @@ public class MainMenuBar extends JMenuBar {
 	 */
 	private void buildEditMenu(JMenu editMenu) {
 		editMenu.removeAll();
-		JMenuItem menuItem = new JMenuItem("Cut");
+		JMenuItem menuItem = new JMenuItem(I18n.getString("menu.edit.cut"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_X, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.setEnabled(false);
 		editMenu.add(menuItem);
 
-		menuItem = new JMenuItem("Copy");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.copy"));
 		menuItem.addActionListener(new DefaultEditorKit.CopyAction());
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_C, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		editMenu.add(menuItem);
 
-		menuItem = new JMenuItem("Paste");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.paste"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_V, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.setEnabled(false);
@@ -296,7 +299,7 @@ public class MainMenuBar extends JMenuBar {
 
 		editMenu.addSeparator();
 
-		menuItem = new JMenuItem("Select All");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.selectAll"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_A, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -308,7 +311,7 @@ public class MainMenuBar extends JMenuBar {
 		editMenu.add(menuItem);
 		editMenu.addSeparator();
 
-		menuItem = new JMenuItem("Find...");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.find"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_F, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -319,7 +322,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		editMenu.add(menuItem);
 		
-		menuItem = new JMenuItem("Find Next");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.findNext"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_F3, 0));
 		menuItem.addActionListener(new ActionListener() {
@@ -330,7 +333,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		editMenu.add(menuItem);
 		
-		menuItem = new JMenuItem("Find Previous");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.findPrevious"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_F3, InputEvent.SHIFT_DOWN_MASK));
 		menuItem.addActionListener(new ActionListener() {
@@ -341,7 +344,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		editMenu.add(menuItem);
 
-		menuItem = new JMenuItem("Find All");
+		menuItem = new JMenuItem(I18n.getString("menu.edit.findAll"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_G, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.addActionListener(new ActionListener() {
@@ -390,7 +393,7 @@ public class MainMenuBar extends JMenuBar {
 
 	private void buildOperationMenu(JMenu operationMenu) {
 		operationMenu.removeAll();
-		packageExplorerStyle = new JCheckBoxMenuItem("Package Explorer Style");
+		packageExplorerStyle = new JCheckBoxMenuItem(I18n.getString("menu.operation.packageExplorerStyle"));
 		packageExplorerStyle.setSelected(luytenPrefs.isPackageExplorerStyle());
 		packageExplorerStyle.addActionListener(new ActionListener() {
 			@Override
@@ -401,7 +404,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		operationMenu.add(packageExplorerStyle);
 
-		filterOutInnerClassEntries = new JCheckBoxMenuItem("Filter Out Inner Class Entries");
+		filterOutInnerClassEntries = new JCheckBoxMenuItem(I18n.getString("menu.operation.filterInnerClasses"));
 		filterOutInnerClassEntries.setSelected(luytenPrefs.isFilterOutInnerClassEntries());
 		filterOutInnerClassEntries.addActionListener(new ActionListener() {
 			@Override
@@ -412,7 +415,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		operationMenu.add(filterOutInnerClassEntries);
 
-		singleClickOpenEnabled = new JCheckBoxMenuItem("Single Click Open");
+		singleClickOpenEnabled = new JCheckBoxMenuItem(I18n.getString("menu.operation.singleClickOpen"));
 		singleClickOpenEnabled.setSelected(luytenPrefs.isSingleClickOpenEnabled());
 		singleClickOpenEnabled.addActionListener(new ActionListener() {
 			@Override
@@ -422,7 +425,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		operationMenu.add(singleClickOpenEnabled);
 
-		exitByEscEnabled = new JCheckBoxMenuItem("Exit By Esc");
+		exitByEscEnabled = new JCheckBoxMenuItem(I18n.getString("menu.operation.exitByEsc"));
 		exitByEscEnabled.setSelected(luytenPrefs.isExitByEscEnabled());
 		exitByEscEnabled.addActionListener(new ActionListener() {
 			@Override
@@ -447,52 +450,52 @@ public class MainMenuBar extends JMenuBar {
 				}.start();
 			}
 		};
-		JMenuItem preferences = new JMenuItem("Preferences");
+		JMenuItem preferences = new JMenuItem(I18n.getString("menu.preferences"));
 		preferences.addActionListener(e -> new PreferencesDialog(mainWindow).setVisible(true));
 		settingsMenu.add(preferences);
 		settingsMenu.addSeparator();
-		flattenSwitchBlocks = new JCheckBoxMenuItem("Flatten Switch Blocks");
+		flattenSwitchBlocks = new JCheckBoxMenuItem(I18n.getString("menu.settings.flattenSwitch"));
 		flattenSwitchBlocks.setSelected(settings.getFlattenSwitchBlocks());
 		flattenSwitchBlocks.addActionListener(settingsChanged);
 		settingsMenu.add(flattenSwitchBlocks);
 
-		forceExplicitImports = new JCheckBoxMenuItem("Force Explicit Imports");
+		forceExplicitImports = new JCheckBoxMenuItem(I18n.getString("menu.settings.forceExplicitImports"));
 		forceExplicitImports.setSelected(settings.getForceExplicitImports());
 		forceExplicitImports.addActionListener(settingsChanged);
 		settingsMenu.add(forceExplicitImports);
 
-		forceExplicitTypes = new JCheckBoxMenuItem("Force Explicit Types");
+		forceExplicitTypes = new JCheckBoxMenuItem(I18n.getString("menu.settings.forceExplicitTypes"));
 		forceExplicitTypes.setSelected(settings.getForceExplicitTypeArguments());
 		forceExplicitTypes.addActionListener(settingsChanged);
 		settingsMenu.add(forceExplicitTypes);
 
-		showSyntheticMembers = new JCheckBoxMenuItem("Show Synthetic Members");
+		showSyntheticMembers = new JCheckBoxMenuItem(I18n.getString("menu.settings.showSyntheticMembers"));
 		showSyntheticMembers.setSelected(settings.getShowSyntheticMembers());
 		showSyntheticMembers.addActionListener(settingsChanged);
 		settingsMenu.add(showSyntheticMembers);
 
-		excludeNestedTypes = new JCheckBoxMenuItem("Exclude Nested Types");
+		excludeNestedTypes = new JCheckBoxMenuItem(I18n.getString("menu.settings.excludeNestedTypes"));
 		excludeNestedTypes.setSelected(settings.getExcludeNestedTypes());
 		excludeNestedTypes.addActionListener(settingsChanged);
 		settingsMenu.add(excludeNestedTypes);
 
-		retainRedundantCasts = new JCheckBoxMenuItem("Retain Redundant Casts");
+		retainRedundantCasts = new JCheckBoxMenuItem(I18n.getString("menu.settings.retainRedundantCasts"));
 		retainRedundantCasts.setSelected(settings.getRetainRedundantCasts());
 		retainRedundantCasts.addActionListener(settingsChanged);
 		settingsMenu.add(retainRedundantCasts);
 
-		unicodeReplacement = new JCheckBoxMenuItem("Enable Unicode Replacement");
+		unicodeReplacement = new JCheckBoxMenuItem(I18n.getString("menu.settings.unicodeReplacement"));
 		unicodeReplacement.setSelected(settings.isUnicodeOutputEnabled());
 		unicodeReplacement.addActionListener(settingsChanged);
 		settingsMenu.add(unicodeReplacement);
 
-		debugLineNumbers = new JCheckBoxMenuItem("Show Debug Line Numbers");
+		debugLineNumbers = new JCheckBoxMenuItem(I18n.getString("menu.settings.debugLineNumbers"));
 		debugLineNumbers.setSelected(settings.getShowDebugLineNumbers());
 		debugLineNumbers.addActionListener(settingsChanged);
 		settingsMenu.add(debugLineNumbers);
 
-		JMenu debugSettingsMenu = new JMenu("Debug Settings");
-		showDebugInfo = new JCheckBoxMenuItem("Include Error Diagnostics");
+		JMenu debugSettingsMenu = new JMenu(I18n.getString("menu.settings.debugSettings"));
+		showDebugInfo = new JCheckBoxMenuItem(I18n.getString("menu.settings.errorDiagnostics"));
 		showDebugInfo.setSelected(settings.getIncludeErrorDiagnostics());
 		showDebugInfo.addActionListener(settingsChanged);
 
@@ -521,7 +524,7 @@ public class MainMenuBar extends JMenuBar {
 		languagesGroup.add(bytecodeAST);
 		settingsMenu.add(bytecodeAST);
 
-		JMenu debugLanguagesMenu = new JMenu("Debug Languages");
+		JMenu debugLanguagesMenu = new JMenu(I18n.getString("menu.settings.debugLanguages"));
 		for (final Language language : Languages.debug()) {
 			final JRadioButtonMenuItem m = new JRadioButtonMenuItem(language.getName());
 			m.getModel().setActionCommand(language.getName());
@@ -535,7 +538,7 @@ public class MainMenuBar extends JMenuBar {
 		}
 		settingsMenu.add(debugLanguagesMenu);
 
-		bytecodeLineNumbers = new JCheckBoxMenuItem("Show Line Numbers In Bytecode");
+		bytecodeLineNumbers = new JCheckBoxMenuItem(I18n.getString("menu.settings.bytecodeLineNumbers"));
 		bytecodeLineNumbers.setSelected(settings.getIncludeLineNumbersInBytecode());
 		bytecodeLineNumbers.addActionListener(settingsChanged);
 		settingsMenu.add(bytecodeLineNumbers);
@@ -544,7 +547,7 @@ public class MainMenuBar extends JMenuBar {
 	private void buildHelpMenu(JMenu helpMenu) {
 		helpMenu.removeAll();
 		// About菜单
-		JMenuItem aboutMenu = new JMenuItem("About");
+		JMenuItem aboutMenu = new JMenuItem(I18n.getString("menu.help.about"));
 		aboutMenu.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent event) {
@@ -586,7 +589,7 @@ public class MainMenuBar extends JMenuBar {
 				pane.add(new JLabel("Copyright (c) 2021, Robert Futrell"));
 				pane.add(new JLabel(" "));
 //				JOptionPane.showMessageDialog(null, pane);
-				JOptionPane.showMessageDialog(null, pane, "About", JOptionPane.PLAIN_MESSAGE);
+				JOptionPane.showMessageDialog(null, pane, I18n.getString("menu.help.about"), JOptionPane.PLAIN_MESSAGE);
 			}
 
 			/**
@@ -613,7 +616,7 @@ public class MainMenuBar extends JMenuBar {
 		});
 		helpMenu.add(aboutMenu);
 		// Legal菜单
-		JMenuItem legalMenu = new JMenuItem("Legal");
+		JMenuItem legalMenu = new JMenuItem(I18n.getString("menu.help.legal"));
 		legalMenu.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
@@ -622,8 +625,8 @@ public class MainMenuBar extends JMenuBar {
 		});
 		helpMenu.add(legalMenu);
 		// Debug菜单
-		JMenu debugMenu = new JMenu("Debug");
-		JMenuItem debugChildMenu = new JMenuItem("List JVM Classes");
+		JMenu debugMenu = new JMenu(I18n.getString("menu.debug"));
+		JMenuItem debugChildMenu = new JMenuItem(I18n.getString("menu.debug.listClasses"));
 		debugChildMenu.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {

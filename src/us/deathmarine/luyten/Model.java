@@ -17,6 +17,9 @@
  * - Removed RoundedTabbedPaneUI so FlatLaf paints Code tabs uniformly.
  * - Replaced the PNG tab close icon with FlatLaf's FlatTabbedPaneCloseIcon.
  * - deprecated structure font same as code font
+ * Modified by Sodinger on 2026-12-06:
+ * - Use area.structure/area.code i18n keys for Structure/Code area titles.
+ * - Added refreshI18n() so area titles follow UI language changes.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -100,6 +103,7 @@ public class Model extends JSplitPane {
 	public static MetadataSystem metadataSystem = new MetadataSystem(typeLoader);
 
 	private final JTree tree;
+	private final JPanel leftTreePanel;
 	public JTabbedPane house;
 	private final JPanel rightCodePanel;
 	private File file;
@@ -156,9 +160,9 @@ public class Model extends JSplitPane {
 		});
 		applyStructureFont(null);
 		// 左侧包结构树区域
-		JPanel leftTreePanel = new JPanel();
+		leftTreePanel = new JPanel();
 		leftTreePanel.setLayout(new BoxLayout(leftTreePanel, BoxLayout.Y_AXIS));
-		leftTreePanel.setBorder(BorderFactory.createTitledBorder("Structure"));
+		leftTreePanel.setBorder(BorderFactory.createTitledBorder(I18n.getString("area.structure")));
 		leftTreePanel.add(new JScrollPane(tree));
 
 		house = new JTabbedPane();
@@ -188,7 +192,7 @@ public class Model extends JSplitPane {
 		
 		// 右侧代码显示区域
 		rightCodePanel = new JPanel(new BorderLayout());
-		rightCodePanel.setBorder(BorderFactory.createTitledBorder("Code"));
+		rightCodePanel.setBorder(BorderFactory.createTitledBorder(I18n.getString("area.code")));
 //		rightCodePanel.setBorder(BorderFactory.createTitledBorder(BorderFactory.createMatteBorder(0, 0, 0, 0, Color.BLACK), "Code"));
 		rightCodePanel.add(house, BorderLayout.CENTER);
 		
@@ -203,7 +207,7 @@ public class Model extends JSplitPane {
 	}
 
 	public void showLegal(String legalStr) {
-		show("Legal", legalStr);
+		show(I18n.getString("menu.help.legal"), legalStr);
 	}
 
 	public void show(String name, String contents) {
@@ -223,6 +227,15 @@ public class Model extends JSplitPane {
 
 		rightCodePanel.removeAll();
 		rightCodePanel.add(centered, BorderLayout.CENTER);
+		rightCodePanel.revalidate();
+		rightCodePanel.repaint();
+	}
+
+	public void refreshI18n() {
+		leftTreePanel.setBorder(BorderFactory.createTitledBorder(I18n.getString("area.structure")));
+		rightCodePanel.setBorder(BorderFactory.createTitledBorder(I18n.getString("area.code")));
+		leftTreePanel.revalidate();
+		leftTreePanel.repaint();
 		rightCodePanel.revalidate();
 		rightCodePanel.repaint();
 	}
