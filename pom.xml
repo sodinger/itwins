@@ -2,10 +2,13 @@
 	<!--
 		Modified by Sodinger on 2026-11-26 / 2026-11-29:
 		- Fork metadata: artifactId luyten.sodinger, version 1.0.0.
-		- Upgraded rsyntaxtextarea, procyon and build plugins; source/target 1.8.
+		- Upgraded rsyntaxtextarea, procyon and build plugins; source/target 11.
 		- Added Maven resource filtering for project-info.properties.
 		- Shade mainClass changed to ${project.groupId}.${project.artifactId}.Luyten.
 		- Modified by Sodinger on 2026-12-04: launch4j min JRE raised to 11 to match dependency bytecode.
+		- Added AppleJavaExtensions dependency.
+		Modified by Sodinger on 2026-12-04:
+		- Added flatlaf dependency.
 	-->
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>us.deathmarine</groupId>
