@@ -130,9 +130,9 @@ public class FileSaver {
 					LogUtil.info("[SaveAll]: " + inFile.getName() + " -> " + outFile.getName());
 					String inFileName = inFile.getName().toLowerCase();
 
-					if (inFileName.endsWith(".jar") || inFileName.endsWith(".zip")) {
+					if (inFileName.endsWith(FilenameExtension.DOT_JAR) || inFileName.endsWith(FilenameExtension.DOT_ZIP)) {
 						doSaveJarDecompiled(inFile, outFile);
-					} else if (inFileName.endsWith(".class")) {
+					} else if (inFileName.endsWith(FilenameExtension.DOT_CLASS)) {
 						doSaveClassDecompiled(inFile, outFile);
 					} else {
 						doSaveUnknownFile(inFile, outFile);
@@ -194,8 +194,8 @@ public class FileSaver {
 				}
 				label.setText("Extracting: " + entry.getName());
 				bar.setVisible(true);
-				if (entry.getName().endsWith(".class")) {
-					JarEntry etn = new JarEntry(entry.getName().replace(".class", ".java"));
+				if (entry.getName().endsWith(FilenameExtension.DOT_CLASS)) {
+					JarEntry etn = new JarEntry(entry.getName().replace(FilenameExtension.DOT_CLASS, FilenameExtension.DOT_JAVA));
 					label.setText("Extracting: " + etn.getName());
 					LogUtil.info("[SaveAll]: " + etn.getName() + " -> " + outFile.getName());
 
@@ -203,7 +203,7 @@ public class FileSaver {
 						out.putNextEntry(etn);
 						try {
 							boolean isUnicodeEnabled = decompilationOptions.getSettings().isUnicodeOutputEnabled();
-							String internalName = StringUtilities.removeRight(entry.getName(), ".class");
+							String internalName = StringUtilities.removeRight(entry.getName(), FilenameExtension.DOT_CLASS);
 							TypeReference type = metadataSystem.lookupType(internalName);
 							TypeDefinition resolvedType = null;
 							if ((type == null) || ((resolvedType = type.resolve()) == null)) {
@@ -225,8 +225,8 @@ public class FileSaver {
 				} else {
 					try {
 						JarEntry etn = new JarEntry(entry.getName());
-						if (entry.getName().endsWith(".java")) {
-							etn = new JarEntry(entry.getName().replace(".java", ".src.java"));
+						if (entry.getName().endsWith(FilenameExtension.DOT_JAVA)) {
+							etn = new JarEntry(entry.getName().replace(FilenameExtension.DOT_JAVA, FilenameExtension.DOT_SRC_JAVA));
 						}
 						if (history.add(etn.getName())) {
 							out.putNextEntry(etn);

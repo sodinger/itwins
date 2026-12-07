@@ -358,8 +358,8 @@ public class Model extends JSplitPane {
 			}
 			String fullPath = nodePath.toString();
 			if (path.equals(fullPath)
-					|| path.equals(StringUtilities.removeRight(fullPath, ".class"))
-					|| path.equals(StringUtilities.removeRight(fullPath, ".java"))) {
+					|| path.equals(StringUtilities.removeRight(fullPath, FilenameExtension.DOT_CLASS))
+					|| path.equals(StringUtilities.removeRight(fullPath, FilenameExtension.DOT_JAVA))) {
 				tree.collapsePath(new TreePath(node.getPath()));
 				return;
 			}
@@ -464,7 +464,7 @@ public class Model extends JSplitPane {
 				}
 				path.append(name);
 
-				if (file.getName().endsWith(".jar") || file.getName().endsWith(".zip")) {
+				if (file.getName().endsWith(FilenameExtension.DOT_JAR) || file.getName().endsWith(FilenameExtension.DOT_ZIP)) {
 					if (state == null) {
 						JarFile jfile = new JarFile(file);
 						ITypeLoader jarLoader = new JarTypeLoader(jfile);
@@ -481,9 +481,9 @@ public class Model extends JSplitPane {
 						throw new TooLargeFileException(entry.getSize());
 					}
 					String entryName = entry.getName();
-					if (entryName.endsWith(".class")) {
+					if (entryName.endsWith(FilenameExtension.DOT_CLASS)) {
 						getLabel().setText("Extracting: " + name);
-						String internalName = StringUtilities.removeRight(entryName, ".class");
+						String internalName = StringUtilities.removeRight(entryName, FilenameExtension.DOT_CLASS);
 						TypeReference type = metadataSystem.lookupType(internalName);
 						extractClassToTextPane(type, name, path.toString(), null);
 					} else {
@@ -499,7 +499,7 @@ public class Model extends JSplitPane {
 				if (file.length() > MAX_UNPACKED_FILE_SIZE_BYTES) {
 					throw new TooLargeFileException(file.length());
 				}
-				if (name.endsWith(".class")) {
+				if (name.endsWith(FilenameExtension.DOT_CLASS)) {
 					getLabel().setText("Extracting: " + name);
 					TypeReference type = metadataSystem.lookupType(path.toString());
 					extractClassToTextPane(type, name, path.toString(), null);
@@ -847,7 +847,7 @@ public class Model extends JSplitPane {
 
 	private static TreeNodeUserObject createEntryUserObject(String entry) {
 		TreeNodeUserObject userObject = new TreeNodeUserObject(entry);
-		if (entry.toLowerCase(Locale.ROOT).endsWith(".class")) {
+		if (entry.toLowerCase(Locale.ROOT).endsWith(FilenameExtension.DOT_CLASS)) {
 			userObject.setKind(TreeNodeUserObject.NodeKind.CLASS);
 		}
 		return userObject;
@@ -942,7 +942,7 @@ public class Model extends JSplitPane {
 				continue;
 			}
 			String part = userObject.getOriginalName();
-			if (i == path.getPathCount() - 1 && (part.endsWith(".class") || part.endsWith(".java"))) {
+			if (i == path.getPathCount() - 1 && (part.endsWith(FilenameExtension.DOT_CLASS) || part.endsWith(FilenameExtension.DOT_JAVA))) {
 				part = part.substring(0, part.lastIndexOf('.'));
 			}
 			if (!part.isEmpty()) {
@@ -1160,7 +1160,7 @@ public class Model extends JSplitPane {
 					if (file.length() > MAX_JAR_FILE_SIZE_BYTES) {
 						throw new TooLargeFileException(file.length());
 					}
-					if (file.getName().endsWith(".zip") || file.getName().endsWith(".jar")) {
+					if (file.getName().endsWith(FilenameExtension.DOT_ZIP) || file.getName().endsWith(FilenameExtension.DOT_JAR)) {
 						JarFile jfile;
 						jfile = new JarFile(file);
 						getLabel().setText("Loading: " + jfile.getName());
@@ -1535,7 +1535,7 @@ public class Model extends JSplitPane {
 					if (typeDef == null)
 						throw new RuntimeException("Cannot resolve type: " + destinationTypeStr);
 
-					String tabTitle = typeDef.getName() + ".class";
+					String tabTitle = typeDef.getName() + FilenameExtension.DOT_CLASS;
 					extractClassToTextPane(typeDef, tabTitle, destinationTypeStr, uniqueStr);
 
 					getLabel().setText("Complete");

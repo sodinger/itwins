@@ -175,8 +175,8 @@ public class MainWindow extends JFrame {
 			this.setExitOnEscWhenEnabled(jarModel);
 		}
 
-		if (jarModel != null && (fileFromCommandLine.getName().toLowerCase().endsWith(".jar")
-				|| fileFromCommandLine.getName().toLowerCase().endsWith(".zip"))) {
+		if (jarModel != null && (FilenameExtension.DOT_JAR.endsWith(fileFromCommandLine.getName().toLowerCase())
+				|| FilenameExtension.DOT_ZIP.endsWith(fileFromCommandLine.getName().toLowerCase()))) {
 			jarModel.startWarmUpThread();
 		}
 		
@@ -292,7 +292,7 @@ public class MainWindow extends JFrame {
 		if (tabTitle == null) {
 			return;
 		}
-		String recommendedFileName = tabTitle.replace(".class", ".java");
+		String recommendedFileName = tabTitle.replace(FilenameExtension.DOT_CLASS, FilenameExtension.DOT_JAVA);
 		File selectedFile = fileDialog.doSaveDialog(recommendedFileName);
 		if (selectedFile != null) {
 			fileSaver.saveText(pane.getText(), selectedFile, getSelectedEncoding());
@@ -306,10 +306,10 @@ public class MainWindow extends JFrame {
 			return;
 		}
 		String fileName = openedFile.getName();
-		if (fileName.endsWith(".class")) {
-			fileName = fileName.replace(".class", ".java");
-		} else if (fileName.toLowerCase().endsWith(".jar")) {
-			fileName = "decompiled-" + fileName.replaceAll("\\.[jJ][aA][rR]", ".zip");
+		if (fileName.endsWith(FilenameExtension.DOT_CLASS)) {
+			fileName = fileName.replace(FilenameExtension.DOT_CLASS, FilenameExtension.DOT_JAVA);
+		} else if (fileName.toLowerCase().endsWith(FilenameExtension.DOT_JAR)) {
+			fileName = "decompiled-" + fileName.replaceAll("\\.[jJ][aA][rR]", FilenameExtension.DOT_ZIP);
 		} else {
 			fileName = "saved-" + fileName;
 		}

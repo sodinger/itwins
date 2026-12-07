@@ -58,7 +58,7 @@ public class JarEntryFilter {
 				if (!entryName.trim().isEmpty()) {
 					entryName = entryName.trim();
 
-					if (!entryName.endsWith(".class")) {
+					if (!entryName.endsWith(FilenameExtension.DOT_CLASS)) {
 						mass.add(entryName);
 
 						// com/acme/Model$16.class
@@ -78,7 +78,7 @@ public class JarEntryFilter {
 
 			// com/acme/Connection$Conn$1.class -> com/acme/Connection
 			String innerWithoutTail = inner.replaceAll("\\$[^(/|\\\\)]+\\.class$", "");
-			if (!baseClasses.contains(innerWithoutTail + ".class")) {
+			if (!baseClasses.contains(innerWithoutTail + FilenameExtension.DOT_CLASS)) {
 				mass.add(inner);
 			}
 		}

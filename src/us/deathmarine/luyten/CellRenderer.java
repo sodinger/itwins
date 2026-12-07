@@ -91,11 +91,12 @@ public class CellRenderer extends DefaultTreeCellRenderer {
 			break;
 		}
 
+		String fileName = getFileName(node);
 		if (node.getChildCount() > 0) {
 			setIcon(this.pack);
-		} else if (getFileName(node).endsWith(".class") || getFileName(node).endsWith(".java")) {
+		} else if (FilenameExtension.DOT_CLASS.endsWith(fileName) || FilenameExtension.DOT_JAVA.endsWith(fileName)) {
 			setIcon(this.java_image);
-		} else if (getFileName(node).endsWith(".yml") || getFileName(node).endsWith(".yaml")) {
+		} else if (FilenameExtension.DOT_YML.endsWith(fileName) || FilenameExtension.DOT_YAML.endsWith(fileName)) {
 			setIcon(this.yml_image);
 		} else {
 			setIcon(this.file_image);

@@ -113,8 +113,8 @@ public class FindAllBox extends JDialog {
 					int index = list.locationToIndex(evt.getPoint());
 					String entryName = (String) list.getModel().getElementAt(index);
 					String[] array = entryName.split("/");
-					if (entryName.toLowerCase().endsWith(".class")) {
-						String internalName = StringUtilities.removeRight(entryName, ".class");
+					if (entryName.toLowerCase().endsWith(FilenameExtension.DOT_CLASS)) {
+						String internalName = StringUtilities.removeRight(entryName, FilenameExtension.DOT_CLASS);
 						TypeReference type = Model.metadataSystem.lookupType(internalName);
 						try {
 							mainWindow.getSelectedModel().extractClassToTextPane(type, array[array.length - 1], entryName,
@@ -234,9 +234,9 @@ public class FindAllBox extends JDialog {
 									if(search(entry.getName()))
 										addClassName(entry.getName());
 								}else{
-									if (entry.getName().endsWith(".class")) {
+									if (entry.getName().endsWith(FilenameExtension.DOT_CLASS)) {
 										synchronized (settings) {
-											String internalName = StringUtilities.removeRight(entry.getName(), ".class");
+											String internalName = StringUtilities.removeRight(entry.getName(), FilenameExtension.DOT_CLASS);
 											TypeReference type = Model.metadataSystem.lookupType(internalName);
 											TypeDefinition resolvedType = null;
 											if (type == null || ((resolvedType = type.resolve()) == null)) {
