@@ -25,6 +25,7 @@
  * - Added onTreeNavigationRequest() to forward double-click method navigation to the Structure tree.
  * - Update the window title only when JAR tabs change; Code tab switches do not affect it.
  * - Read the window title from the app.title i18n resource and refresh it on language changes.
+ * - Added onLogMenu() to display recent log output from the Help menu.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -377,6 +378,36 @@ public class MainWindow extends JFrame {
 				}
 			}
 		}.start();
+	}
+
+	public void onLogMenu() {
+		LogUtil.action("View logs");
+		new Thread(new Runnable() {
+			@Override
+			public void run() {
+				SwingUtilities.invokeLater(() -> {
+					bar.setVisible(true);
+					bar.setIndeterminate(true);
+				});
+				try {
+					final String logText = LogUtil.readLogText();
+					SwingUtilities.invokeLater(() -> {
+						try {
+							getSelectedModel().show(I18n.getString("menu.help.log"), logText);
+						} finally {
+							bar.setIndeterminate(false);
+							bar.setVisible(false);
+						}
+					});
+				} catch (Exception e) {
+					Luyten.showExceptionDialog("Exception!", e);
+					SwingUtilities.invokeLater(() -> {
+						bar.setIndeterminate(false);
+						bar.setVisible(false);
+					});
+				}
+			}
+		}).start();
 	}
 
 	public void onListLoadedClasses() {

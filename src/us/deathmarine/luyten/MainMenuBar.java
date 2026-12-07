@@ -2,6 +2,9 @@
  * Modified by Sodinger on 2026-12-06:
  * - All menu texts now come from the i18n resource bundle.
  *
+ * Modified by Sodinger on 2026-12-07:
+ * - Added Help > View Logs menu item.
+ *
  * Modified by Sodinger on 2026-12-05:
  * - Wired Settings > Preferences to the new PreferencesDialog.
  * - Extracted the About project panel into createAboutItwinsPane() for reuse on the welcome page.
@@ -624,6 +627,15 @@ public class MainMenuBar extends JMenuBar {
 			}
 		});
 		helpMenu.add(legalMenu);
+		// 日志查看菜单
+		JMenuItem logMenu = new JMenuItem(I18n.getString("menu.help.log"));
+		logMenu.addActionListener(new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				mainWindow.onLogMenu();
+			}
+		});
+		helpMenu.add(logMenu);
 		// Debug菜单
 		JMenu debugMenu = new JMenu(I18n.getString("menu.debug"));
 		JMenuItem debugChildMenu = new JMenuItem(I18n.getString("menu.debug.listClasses"));

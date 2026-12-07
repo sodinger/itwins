@@ -4,6 +4,8 @@
  *   next to the running jar/exe.
  * Modified by Sodinger on 2026-12-06:
  * - Added action() for user operation logging.
+ * Modified by Sodinger on 2026-12-07:
+ * - Added readLogText() so the Help menu can display recent log output.
  * Copyright (c) 2026, Sodinger.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +20,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.io.RandomAccessFile;
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 import java.security.CodeSource;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -26,6 +30,7 @@ import java.util.Date;
 public final class LogUtil {
 
     private static final String LOG_FILE_NAME = "itwins.log";
+    private static final int MAX_LOG_READ_BYTES = 1024 * 1024;
     private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT =
             new ThreadLocal<SimpleDateFormat>() {
                 @Override
@@ -82,6 +87,31 @@ public final class LogUtil {
 
     public static void action(String message) {
         info("[ACTION] " + message);
+    }
+
+    public static String readLogText() {
+        File logFile = resolveLogFile();
+        if (!logFile.isFile()) {
+            return "";
+        }
+        try (RandomAccessFile reader = new RandomAccessFile(logFile, "r")) {
+            long length = reader.length();
+            long start = Math.max(0, length - MAX_LOG_READ_BYTES);
+            reader.seek(start);
+            byte[] bytes = new byte[(int) (length - start)];
+            reader.readFully(bytes);
+            String text = new String(bytes, StandardCharsets.UTF_8);
+            if (start > 0) {
+                int firstNewLine = text.indexOf('\n');
+                text = firstNewLine >= 0 && firstNewLine + 1 < text.length()
+                        ? text.substring(firstNewLine + 1)
+                        : "";
+            }
+            return text;
+        } catch (Exception e) {
+            error("Failed to read log file: " + logFile.getAbsolutePath(), e);
+            return "";
+        }
     }
 
     private static PrintStream tee(PrintStream original, PrintStream fileOut) {
