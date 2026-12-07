@@ -72,6 +72,7 @@ We use maven to handle our dependencies.
  - 修复语言切换后 Structure/Code 区域标题未转换：统一使用 `area.structure` / `area.code` 资源键，并在 `MainWindow.onLanguageChanged()` 中刷新默认视图和所有已打开模型。
  - 新增双击方法名跳转：双击反编译代码中的可导航方法名即可跳到声明位置，跨类时自动打开/复用对应类 tab；不可导航时保留同名单词高亮。
  - 双击方法跳转时同步定位左侧 Structure 树：按完整方法签名展开并选中声明类的方法节点，成员未加载时等待懒加载完成后再选中。
+ - 修复切换 JAR 页签时窗口标题不变：标题只显示当前 JAR 名；右侧 Code 页签名称不再进入 TITLE，Code 页签切换不影响标题。
 2. 2026-12-04：
  - 品牌切换为 ITwins：`pom.xml`（及生成的 `dependency-reduced-pom.xml`）中 artifactId 改为 `luyten.itwins`，补充项目描述、URL、开发者、组织与创建年份等元数据，并统一 UTF-8 编译编码配置。
  - 新增图标资源 `src/resources/itwins.png`；About 对话框改用新图标（128×128 缩放），标题显示 artifactId 与版本，增加作者信息和可点击的项目主页链接。

@@ -23,6 +23,7 @@
  * - Refreshed Structure/Code area titles on the default view and all loaded models when UI language changes.
  * Modified by Sodinger on 2026-12-07:
  * - Added onTreeNavigationRequest() to forward double-click method navigation to the Structure tree.
+ * - Update the window title only when JAR tabs change; Code tab switches do not affect it.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -150,6 +151,7 @@ public class MainWindow extends JFrame {
 		defaultModel = new Model(this);
 		defaultModel.showWelcome(MainMenuBar.createAboutItwinsPane());
 		this.getContentPane().add(defaultModel, BorderLayout.CENTER);
+		jarsTabbedPane.addChangeListener(e -> updateWindowTitle(getSelectedModel()));
 
 		JSplitPane spt = this.createJSplitPane(leftBottomPanel, rightBottomPanel);
 		this.add(spt, BorderLayout.SOUTH);
@@ -502,14 +504,21 @@ public class MainWindow extends JFrame {
 
 	public void onFileLoadEnded(File file, boolean isSuccess) {
 		try {
-			String title = TITLE;
-			if (file != null && isSuccess) {
-				title = TITLE + " - " + file.getName();
-			}
-			this.setTitle(title);
+			updateWindowTitle(file != null && isSuccess ? file.getName() : null);
 		} catch (Exception e) {
 			Luyten.showExceptionDialog("Exception!", e);
 		}
+	}
+
+	private void updateWindowTitle(Model model) {
+		updateWindowTitle(model == null ? null : model.getOpenedFileName());
+	}
+
+	private void updateWindowTitle(String jarName) {
+		final String title = jarName == null || jarName.trim().isEmpty()
+				? TITLE
+				: TITLE + " - " + jarName;
+		SwingUtilities.invokeLater(() -> setTitle(title));
 	}
 
 	public void onNavigationRequest(String uniqueStr) {

@@ -22,6 +22,7 @@
  * - Added refreshI18n() so area titles follow UI language changes.
  * Modified by Sodinger on 2026-12-07:
  * - Select the declaring method node in the Structure tree when a method name is double-clicked.
+ * - Added getOpenedFileName() for safe JAR title updates without changing the status label.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1414,6 +1415,10 @@ public class Model extends JSplitPane {
 			getLabel().setText("No open file");
 		}
 		return openedFile;
+	}
+
+	public String getOpenedFileName() {
+		return file != null && open ? file.getName() : null;
 	}
 
 	public String getCurrentTabTitle() {
