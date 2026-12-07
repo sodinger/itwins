@@ -20,6 +20,8 @@
  * Modified by Sodinger on 2026-12-06:
  * - Use area.structure/area.code i18n keys for Structure/Code area titles.
  * - Added refreshI18n() so area titles follow UI language changes.
+ * Modified by Sodinger on 2026-12-07:
+ * - Select the declaring method node in the Structure tree when a method name is double-clicked.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -117,6 +119,7 @@ public class Model extends JSplitPane {
 	private Set<String> treeExpansionState;
 	private boolean open = false;
 	private State state;
+	private String pendingTreeSelectionLink;
     private final LuytenPreferences luytenPrefs;
 
 	public Model(MainWindow mainWindow) {
@@ -914,6 +917,11 @@ public class Model extends JSplitPane {
 						}
 						DefaultTreeModel model = (DefaultTreeModel) tree.getModel();
 						model.reload(classNode);
+						if (pendingTreeSelectionLink != null) {
+							String pendingLink = pendingTreeSelectionLink;
+							pendingTreeSelectionLink = null;
+							selectMethodInTreeOnEdt(pendingLink);
+						}
 					}
 				});
 			}
@@ -941,6 +949,93 @@ public class Model extends JSplitPane {
 			}
 		}
 		return StringUtilities.removeRight(internalName.toString(), "/");
+	}
+
+	public void selectMethodInTree(final String uniqueStr) {
+		if (uniqueStr == null || !uniqueStr.startsWith("method|")) {
+			return;
+		}
+		SwingUtilities.invokeLater(new Runnable() {
+			@Override
+			public void run() {
+				selectMethodInTreeOnEdt(uniqueStr);
+			}
+		});
+	}
+
+	private void selectMethodInTreeOnEdt(String uniqueStr) {
+		DefaultMutableTreeNode classNode = findClassNodeForMethodLink(uniqueStr);
+		if (classNode == null) {
+			return;
+		}
+		TreePath memberPath = findMethodNodePath(classNode, uniqueStr);
+		if (memberPath != null) {
+			expandTreePath(memberPath);
+			tree.setSelectionPath(memberPath);
+			tree.scrollPathToVisible(memberPath);
+			return;
+		}
+		TreeNodeUserObject classObject = getUserObject(classNode);
+		if (classObject != null && !classObject.isMembersLoaded()) {
+			pendingTreeSelectionLink = uniqueStr;
+			expandTreePath(new TreePath(classNode.getPath()));
+			ensureClassMembersLoaded(classNode);
+		}
+	}
+
+	private DefaultMutableTreeNode findClassNodeForMethodLink(String uniqueStr) {
+		String[] linkParts = uniqueStr.split("\\|", -1);
+		if (linkParts.length < 4) {
+			return null;
+		}
+		String internalName = linkParts[2].replace('.', '/');
+		String outerName = linkParts[1];
+		DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree.getModel().getRoot();
+		if (root == null) {
+			return null;
+		}
+		Enumeration<TreeNode> nodes = root.depthFirstEnumeration();
+		DefaultMutableTreeNode fallback = null;
+		while (nodes.hasMoreElements()) {
+			DefaultMutableTreeNode node = (DefaultMutableTreeNode) nodes.nextElement();
+			TreeNodeUserObject userObject = getUserObject(node);
+			if (userObject == null || userObject.getKind() != TreeNodeUserObject.NodeKind.CLASS) {
+				continue;
+			}
+			String nodeInternalName = getInternalNameForClassNode(node);
+			if (internalName.equals(nodeInternalName)) {
+				return node;
+			}
+			if (fallback == null && outerName.equals(nodeInternalName)) {
+				fallback = node;
+			}
+		}
+		return fallback;
+	}
+
+	private TreePath findMethodNodePath(DefaultMutableTreeNode classNode, String uniqueStr) {
+		Enumeration<TreeNode> nodes = classNode.depthFirstEnumeration();
+		while (nodes.hasMoreElements()) {
+			DefaultMutableTreeNode node = (DefaultMutableTreeNode) nodes.nextElement();
+			TreeNodeUserObject userObject = getUserObject(node);
+			if (userObject != null && userObject.getKind() == TreeNodeUserObject.NodeKind.METHOD
+					&& uniqueStr.equals(userObject.getNavigationLink())) {
+				return new TreePath(node.getPath());
+			}
+		}
+		return null;
+	}
+
+	private void expandTreePath(TreePath path) {
+		if (path == null) {
+			return;
+		}
+		Object[] nodes = path.getPath();
+		for (int i = 0; i < nodes.length; i++) {
+			Object[] prefixNodes = new Object[i + 1];
+			System.arraycopy(nodes, 0, prefixNodes, 0, i + 1);
+			tree.expandPath(new TreePath(prefixNodes));
+		}
 	}
 
 	private List<TreeNodeUserObject> loadClassMembers(String internalName) {

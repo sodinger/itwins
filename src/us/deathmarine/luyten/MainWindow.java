@@ -21,6 +21,8 @@
  *
  * Modified by Sodinger on 2026-12-06:
  * - Refreshed Structure/Code area titles on the default view and all loaded models when UI language changes.
+ * Modified by Sodinger on 2026-12-07:
+ * - Added onTreeNavigationRequest() to forward double-click method navigation to the Structure tree.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -512,6 +514,10 @@ public class MainWindow extends JFrame {
 
 	public void onNavigationRequest(String uniqueStr) {
 		this.getSelectedModel().navigateTo(uniqueStr);
+	}
+
+	public void onTreeNavigationRequest(String uniqueStr) {
+		this.getSelectedModel().selectMethodInTree(uniqueStr);
 	}
 
 	private void adjustWindowPositionBySavedState() {

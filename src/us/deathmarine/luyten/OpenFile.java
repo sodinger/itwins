@@ -9,6 +9,9 @@
  * - recognize file types and set syntax style by file name.
  * Modified by Sodinger on 2026-12-05:
  * - Notify MainWindow when the Code font changes so the Structure tree can follow it.
+ * Modified by Sodinger on 2026-12-07:
+ * - Double-clicking a navigable method name in decompiled code now jumps to its declaration.
+ * - Double-click navigation also selects the declaring method node in the Structure tree.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -478,7 +481,9 @@ public class OpenFile implements SyntaxConstants {
 				if (e.getClickCount() == 1) {
 					textArea.clearMarkAllHighlights();
 				} else if (e.getClickCount() == 2) {
-					highlightSelectedWord(e);
+					if (!navigateToMethodOnDoubleClick(e)) {
+						highlightSelectedWord(e);
+					}
 				}
 			}
 		});
@@ -501,6 +506,21 @@ public class OpenFile implements SyntaxConstants {
 			}
 		}
 		textArea.setSyntaxEditingStyle(style);
+	}
+
+	private boolean navigateToMethodOnDoubleClick(MouseEvent e) {
+		if (!isNavigationLinksValid || (e.getModifiersEx() & Keymap.ctrlDownModifier()) != 0) {
+			return false;
+		}
+		int offset = textArea.viewToModel(e.getPoint());
+		String uniqueStr = getUniqueStrForOffset(offset);
+		if (uniqueStr == null || !uniqueStr.startsWith("method|")) {
+			return false;
+		}
+		highlightSelectedWord(e);
+		mainWindow.onTreeNavigationRequest(uniqueStr);
+		onNavigationClicked(uniqueStr);
+		return true;
 	}
 
 	private void highlightSelectedWord(MouseEvent e) {
