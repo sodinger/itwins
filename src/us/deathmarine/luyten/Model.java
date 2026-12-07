@@ -1441,7 +1441,6 @@ public class Model extends JSplitPane {
 		RSyntaxTextArea currentTextArea = null;
 		try {
 			int pos = house.getSelectedIndex();
-			System.out.println(pos);
 			if (pos >= 0) {
 				RTextScrollPane co = (RTextScrollPane) house.getComponentAt(pos);
 				currentTextArea = (RSyntaxTextArea) co.getViewport().getView();

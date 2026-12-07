@@ -210,7 +210,7 @@ public class MainWindow extends JFrame {
 	public void onOpenFileMenu() {
 		File selectedFile = fileDialog.doOpenDialog();
 		if (selectedFile != null) {
-			System.out.println("[Open]: Opening " + selectedFile.getAbsolutePath());
+			LogUtil.info("[Open]: Opening " + selectedFile.getAbsolutePath());
 			this.loadNewFile(selectedFile);
 		}
 	}

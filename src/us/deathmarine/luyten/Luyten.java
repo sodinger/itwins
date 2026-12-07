@@ -244,7 +244,7 @@ public class Luyten {
 		} catch (IOException e1) {
 			e1.printStackTrace();
 		}
-		System.out.println(stacktrace);
+		LogUtil.error("Stacktrace: " + stacktrace);
 
 		if (SwingUtilities.isEventDispatchThread()) {
 			showExceptionDialogOnEdt(message, stacktrace);

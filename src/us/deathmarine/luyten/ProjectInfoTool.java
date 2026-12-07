@@ -29,7 +29,7 @@ public class ProjectInfoTool {
                 props.load(new InputStreamReader(is, StandardCharsets.UTF_8));
             }
         } catch (IOException e) {
-            e.printStackTrace();
+            LogUtil.error("Failed to load project-info.properties", e);
         }
     }
 
@@ -56,14 +56,5 @@ public class ProjectInfoTool {
     public static String getUrl() {
         return props.getProperty("project.url");
     }
-
-    // 测试
-    public static void main(String[] args) {
-        System.out.println("groupId：" + getGroupId());
-        System.out.println("artifactId：" + getArtifactId());
-        System.out.println("version：" + getVersion());
-        System.out.println("author：" + getAuthor());
-        System.out.println("desc：" + getDescription());
-        System.out.println("url：" + getUrl());
-    }
+    
 }

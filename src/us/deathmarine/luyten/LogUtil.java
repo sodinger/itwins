@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.RandomAccessFile;
-import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.security.CodeSource;
 import java.text.SimpleDateFormat;
@@ -52,7 +51,7 @@ public final class LogUtil {
         File logFile = resolveLogFile();
         PrintStream fileOut;
         try {
-            fileOut = new PrintStream(new FileOutputStream(logFile, true), true, "UTF-8");
+            fileOut = new PrintStream(new FileOutputStream(logFile, true), true, StandardCharsets.UTF_8);
         } catch (Exception e) {
             System.err.println("[LogUtil] Unable to open log file: " + logFile.getAbsolutePath());
             e.printStackTrace(System.err);
@@ -76,6 +75,10 @@ public final class LogUtil {
 
     public static void info(String message) {
         System.out.println(message);
+    }
+
+    public static void error(String message) {
+        System.err.println(message);
     }
 
     public static void error(String message, Throwable throwable) {
@@ -135,11 +138,7 @@ public final class LogUtil {
                 log.flush();
             }
         };
-        try {
-            return new PrintStream(both, true, "UTF-8");
-        } catch (UnsupportedEncodingException e) {
-            return new PrintStream(both, true);
-        }
+        return new PrintStream(both, true, StandardCharsets.UTF_8);
     }
 
     private static File resolveLogFile() {
@@ -194,7 +193,7 @@ public final class LogUtil {
         private void writeLine() throws IOException {
             byte[] content = line.toByteArray();
             line.reset();
-            delegate.write(("[" + timestamp() + "] ").getBytes("UTF-8"));
+            delegate.write(("[" + timestamp() + "] ").getBytes(StandardCharsets.UTF_8));
             delegate.write(content);
             delegate.write('\n');
             delegate.flush();
