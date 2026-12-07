@@ -24,6 +24,7 @@
  * Modified by Sodinger on 2026-12-07:
  * - Added onTreeNavigationRequest() to forward double-click method navigation to the Structure tree.
  * - Update the window title only when JAR tabs change; Code tab switches do not affect it.
+ * - Read the window title from the app.title i18n resource and refresh it on language changes.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -65,8 +66,6 @@ import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 public class MainWindow extends JFrame {
 	private static final long serialVersionUID = 5265556630724988013L;
 
-	private static final String TITLE = ProjectInfoTool.getDescription(); // "Luyten";
-
 	private final JProgressBar bar;
 	private final Model defaultModel;
 	private final JLabel label;
@@ -95,7 +94,7 @@ public class MainWindow extends JFrame {
 		this.setHideFindBoxOnMainWindowFocus();
 		this.setShowFindAllBoxOnMainWindowFocus();
 		this.setQuitOnWindowClosing();
-		this.setTitle(TITLE);
+		this.setTitle(I18n.getString("app.title"));
 		this.setIconImage(LuytenTool.INSTANCE.getImage("/resources/itwins.png"));
 //		this.setIconImage(LuytenTool.INSTANCE.getImage("/resources/Luyten.png"));
 //		this.setIconImage(new ImageIcon(LuytenTool.LUYTEN_TOOL.getImage("/resources/Luyten.png")).getImage());
@@ -492,6 +491,7 @@ public class MainWindow extends JFrame {
 		for (Model jarModel : jarModels.values()) {
 			jarModel.refreshI18n();
 		}
+		updateWindowTitle(getSelectedModel());
 		this.revalidate();
 		this.repaint();
 	}
@@ -515,9 +515,10 @@ public class MainWindow extends JFrame {
 	}
 
 	private void updateWindowTitle(String jarName) {
+		String appTitle = I18n.getString("app.title");
 		final String title = jarName == null || jarName.trim().isEmpty()
-				? TITLE
-				: TITLE + " - " + jarName;
+				? appTitle
+				: appTitle + " - " + jarName;
 		SwingUtilities.invokeLater(() -> setTitle(title));
 	}
 
