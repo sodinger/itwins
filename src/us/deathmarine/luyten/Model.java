@@ -162,7 +162,7 @@ public class Model extends JSplitPane {
 				}
 			}
 		});
-		applyStructureFont(null);
+//		applyStructureFont(null);
 		// 左侧包结构树区域
 		leftTreePanel = new JPanel();
 		leftTreePanel.setLayout(new BoxLayout(leftTreePanel, BoxLayout.Y_AXIS));
@@ -1399,7 +1399,7 @@ public class Model extends JSplitPane {
 				for (OpenFile f : hmap) {
 					getTheme().apply(f.textArea);
 				}
-				applyStructureFont(null);
+//				applyStructureFont(null);
 			}
 		} catch (Exception e1) {
 			Luyten.showExceptionDialog("Exception!", e1);
@@ -1540,7 +1540,7 @@ public class Model extends JSplitPane {
 
 					getLabel().setText("Complete");
 				} catch (Exception e) {
-					getLabel().setText("Cannot navigate: " + destinationTypeStr.replaceAll("/", "."));
+					getLabel().setText("Cannot navigate: " + destinationTypeStr.replace("/", "."));
 					Luyten.showExceptionDialog("Cannot Navigate!", e);
 				} finally {
 					bar.setVisible(false);
@@ -1564,9 +1564,10 @@ public class Model extends JSplitPane {
 	/**
 	 * set structure font  same to code font
 	 * @deprecated
-	 * @param codeFont
+	 * @param codeFont font
 	 */
-	public void applyStructureFont(Font codeFont) {
+	@Deprecated
+    public void applyStructureFont(Font codeFont) {
 		/*
 		if (tree == null) {
 			return;

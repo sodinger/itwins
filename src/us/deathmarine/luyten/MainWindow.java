@@ -219,7 +219,8 @@ public class MainWindow extends JFrame {
 		LogUtil.action("Open file: " + (file == null ? "<null>" : file.getAbsolutePath()));
 		// In case we open the same file again
 		// we remove the old entry to force a refresh
-		if (jarModels.containsKey(file.getAbsolutePath())) {
+        assert file != null;
+        if (jarModels.containsKey(file.getAbsolutePath())) {
 			// 这3行，重复打开相同的文件，移除原打开的文件，关闭打开的文件
 //			jarModels.remove(file.getAbsolutePath());
 //			int index = jarsTabbedPane.indexOfTab(file.getName());
@@ -491,14 +492,17 @@ public class MainWindow extends JFrame {
 		for (Model jarModel : jarModels.values()) {
 			jarModel.changeTheme(luytenPrefs.getThemeXml());
 			luytenPrefs.setFont_size(jarModel.getTheme().baseFont.getSize());
-			jarModel.applyStructureFont(null);
+//			jarModel.applyStructureFont(null);
 		}
 	}
 
+	@Deprecated
 	public void onCodeFontChanged(Font font) {
+		/*
 		for (Model jarModel : jarModels.values()) {
 			jarModel.applyStructureFont(font);
 		}
+		 */
 	}
 
 	public void onSettingsChanged() {

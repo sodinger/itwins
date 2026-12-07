@@ -266,7 +266,7 @@ public class OpenFile implements SyntaxConstants {
 						textArea.setFont(FontUtil.createFont(font.getName(), font.getStyle(), ++size));
 					}
 					luytenPrefs.setFont_size(textArea.getFont().getSize());
-					mainWindow.onCodeFontChanged(textArea.getFont());
+//					mainWindow.onCodeFontChanged(textArea.getFont());
 					} else {
 					if (scrollPane.isWheelScrollingEnabled() && e.getWheelRotation() != 0) {
 						JScrollBar toScroll = scrollPane.getVerticalScrollBar();
@@ -587,7 +587,7 @@ public class OpenFile implements SyntaxConstants {
 					textArea.setFont(FontUtil.createFont(selectedFont.getName(), selectedFont.getStyle(),
 							fontChooser.getSelectedFontSize()));
 					luytenPrefs.setFont_size(fontChooser.getSelectedFontSize());
-					mainWindow.onCodeFontChanged(textArea.getFont());
+//					mainWindow.onCodeFontChanged(textArea.getFont());
 				}
 			}
 		});
