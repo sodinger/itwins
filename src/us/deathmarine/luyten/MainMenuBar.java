@@ -221,7 +221,8 @@ public class MainMenuBar extends JMenuBar {
 		});
 		fileMenu.add(menuItem);
 		fileMenu.addSeparator();
-
+		// remove saveAs menu
+		/*
 		menuItem = new JMenuItem(I18n.getString("menu.file.saveAs"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_S, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
@@ -232,7 +233,10 @@ public class MainMenuBar extends JMenuBar {
 			}
 		});
 		fileMenu.add(menuItem);
-
+		*/
+		
+		// remove saveAll menu
+		/*
 		menuItem = new JMenuItem(I18n.getString("menu.file.saveAll"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_E, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
@@ -243,7 +247,8 @@ public class MainMenuBar extends JMenuBar {
 			}
 		});
 		fileMenu.add(menuItem);
-		fileMenu.addSeparator();
+		 */
+		// fileMenu.addSeparator();
 
 		recentFiles = new JMenu(I18n.getString("menu.file.recentFiles"));
 		fileMenu.add(recentFiles);
@@ -282,11 +287,15 @@ public class MainMenuBar extends JMenuBar {
 	 */
 	private void buildEditMenu(JMenu editMenu) {
 		editMenu.removeAll();
-		JMenuItem menuItem = new JMenuItem(I18n.getString("menu.edit.cut"));
+		JMenuItem menuItem = null;
+		// remove cut menu
+		/*
+		menuItem = new JMenuItem(I18n.getString("menu.edit.cut"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_X, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.setEnabled(false);
 		editMenu.add(menuItem);
+		 */
 
 		menuItem = new JMenuItem(I18n.getString("menu.edit.copy"));
 		menuItem.addActionListener(new DefaultEditorKit.CopyAction());
@@ -294,12 +303,15 @@ public class MainMenuBar extends JMenuBar {
 				KeyStroke.getKeyStroke(KeyEvent.VK_C, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		editMenu.add(menuItem);
 
+		// remove paste menu
+		/*
 		menuItem = new JMenuItem(I18n.getString("menu.edit.paste"));
 		menuItem.setAccelerator(
 				KeyStroke.getKeyStroke(KeyEvent.VK_V, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 		menuItem.setEnabled(false);
 		editMenu.add(menuItem);
-
+		*/
+		
 		editMenu.addSeparator();
 
 		menuItem = new JMenuItem(I18n.getString("menu.edit.selectAll"));
