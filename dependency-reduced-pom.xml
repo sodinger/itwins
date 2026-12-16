@@ -145,7 +145,7 @@
               <icon>luyten.ico</icon>
               <jre>
                 <minVersion>11</minVersion>
-                <maxVersion>25</maxVersion>
+                <maxVersion>27</maxVersion>
                 <opts>
                   <opt>--add-opens=java.base/java.lang=ALL-UNNAMED</opt>
                 </opts>

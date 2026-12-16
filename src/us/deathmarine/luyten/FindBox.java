@@ -1,6 +1,8 @@
 /*
  * Modified by Sodinger on 2026-12-06:
  * - Build the layout on contentPane so the dialog is not blank under FlatLaf.
+ * Modified by Sodinger on 2026-12-16:
+ * - Rebuild the dialog with BorderLayout/GridLayout and show it only from showFindBox().
  *
  * Modified by Sodinger on 2026-11-26:
  * - Only added the modification/attribution header; no functional change.
@@ -16,7 +18,9 @@
  */
 package us.deathmarine.luyten;
 
+import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
@@ -26,16 +30,15 @@ import java.awt.event.WindowEvent;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
-import javax.swing.GroupLayout;
-import javax.swing.GroupLayout.Alignment;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
-import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rtextarea.SearchContext;
 import org.fife.ui.rtextarea.SearchEngine;
@@ -52,9 +55,14 @@ public class FindBox extends JDialog {
 	private final MainWindow mainWindow;
 
 	public void showFindBox() {
-		this.setVisible(true);
-		this.textField.requestFocus();
-		this.textField.selectAll();
+		if (!isVisible()) {
+			setVisible(true);
+		}
+		toFront();
+		SwingUtilities.invokeLater(() -> {
+			textField.requestFocusInWindow();
+			textField.selectAll();
+		});
 	}
 
 	public void hideFindBox() {
@@ -62,6 +70,7 @@ public class FindBox extends JDialog {
 	}
 
 	public FindBox(final MainWindow mainWindow) {
+		super(mainWindow, "Find", false);
 		this.mainWindow = mainWindow;
 		this.setDefaultCloseOperation(HIDE_ON_CLOSE);
 		this.setHideOnEscapeButton();
@@ -79,7 +88,7 @@ public class FindBox extends JDialog {
 		reverse = new JCheckBox("Search Backwards");
 		wrap = new JCheckBox("Wrap");
 
-        JButton findButton = new JButton("Find");
+		JButton findButton = new JButton("Find");
 		findButton.addActionListener(new FindButton());
 		this.getRootPane().setDefaultButton(findButton);
 
@@ -97,46 +106,35 @@ public class FindBox extends JDialog {
 		reverse.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 		wrap.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
+		JPanel optionPanel = new JPanel(new GridLayout(0, 2, 8, 4));
+		optionPanel.add(mcase);
+		optionPanel.add(regex);
+		optionPanel.add(wholew);
+		optionPanel.add(reverse);
+		optionPanel.add(wrap);
+
+		JPanel inputPanel = new JPanel(new BorderLayout(8, 8));
+		inputPanel.add(label, BorderLayout.WEST);
+		inputPanel.add(textField, BorderLayout.CENTER);
+		inputPanel.add(findButton, BorderLayout.EAST);
+
+		JPanel contentPanel = new JPanel(new BorderLayout(8, 12));
+		contentPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+		contentPanel.add(inputPanel, BorderLayout.NORTH);
+		contentPanel.add(optionPanel, BorderLayout.CENTER);
+		setContentPane(contentPanel);
+
 		Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
-		final Dimension center = new Dimension((int) (screenSize.width * 0.35),
+		final Dimension size = new Dimension((int) (screenSize.width * 0.35),
 				Math.min((int) (screenSize.height * 0.20), 200));
-		final int x = (int) (center.width * 0.2);
-		final int y = (int) (center.height * 0.2);
-		this.setBounds(x, y, center.width, center.height);
+		this.setSize(size);
 		this.setResizable(false);
-
-		GroupLayout layout = new GroupLayout(getContentPane());
-		getContentPane().setLayout(layout);
-		layout.setAutoCreateGaps(true);
-		layout.setAutoCreateContainerGaps(true);
-
-		layout.setHorizontalGroup(layout.createSequentialGroup().addComponent(label)
-				.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(textField)
-						.addGroup(layout.createSequentialGroup()
-								.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(mcase)
-										.addComponent(wholew).addComponent(wrap))
-						.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(regex)
-								.addComponent(reverse))))
-				.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(findButton)));
-
-		layout.linkSize(SwingConstants.HORIZONTAL, findButton);
-		layout.setVerticalGroup(layout.createSequentialGroup()
-				.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(label).addComponent(textField)
-						.addComponent(findButton))
-				.addGroup(layout.createParallelGroup(Alignment.LEADING)
-						.addGroup(layout.createSequentialGroup()
-								.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(mcase)
-										.addComponent(regex))
-								.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(wholew)
-										.addComponent(reverse))
-								.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(wrap)))));
-
+		this.setLocationRelativeTo(mainWindow);
 		this.adjustWindowPositionBySavedState();
 		this.setSaveWindowPositionOnClosing();
 
 		this.setName("Find");
 		this.setTitle("Find");
-		this.setVisible(true);
 	}
 
 	private class FindButton extends AbstractAction {

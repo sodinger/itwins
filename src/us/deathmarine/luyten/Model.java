@@ -23,6 +23,13 @@
  * Modified by Sodinger on 2026-12-07:
  * - Select the declaring method node in the Structure tree when a method name is double-clicked.
  * - Added getOpenedFileName() for safe JAR title updates without changing the status label.
+ * Modified by Sodinger on 2026-12-16:
+ * - Added a right-click "Locate" menu on Code tabs: expands, selects and scrolls to the corresponding class/file node in the Structure tree.
+ * - Extracted findTreeNodePathForOpenFile() shared by tab-close collapse and tab locate, with a root-node fallback for directly opened single files.
+ * - Added tab.locate i18n key (Chinese "定位" / English "Locate") in all messages*.properties bundles.
+ * - Added "Close Left", "Close Right" and "Close All" items below a separator in the tab context menu.
+ * - Added closeTabsToLeft()/closeTabsToRight()/closeAllTabs() helpers, removing tabs right-to-left to keep indexes stable.
+ * - Added tab.closeLeft/tab.closeRight/tab.closeAll i18n keys.
  *
  * Originally Copyright (c) 2019, Deathmarine.
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -66,7 +73,6 @@ import javax.swing.event.TreeExpansionEvent;
 import javax.swing.event.TreeExpansionListener;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
-import javax.swing.tree.TreeCellRenderer;
 import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 import javax.swing.tree.TreeSelectionModel;
@@ -74,7 +80,6 @@ import com.formdev.flatlaf.icons.FlatTabbedPaneCloseIcon;
 
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea;
 import org.fife.ui.rsyntaxtextarea.Theme;
-import org.fife.ui.rtextarea.FontUtil;
 import org.fife.ui.rtextarea.RTextScrollPane;
 import com.strobel.assembler.InputTypeLoader;
 import com.strobel.assembler.metadata.FieldDefinition;
@@ -178,6 +183,52 @@ public class Model extends JSplitPane {
 				if (SwingUtilities.isMiddleMouseButton(e)) {
 					closeOpenTab(house.getSelectedIndex());
 				}
+			}
+
+			@Override
+			public void mousePressed(MouseEvent e) {
+				if (!SwingUtilities.isRightMouseButton(e)) {
+					return;
+				}
+				final int tabIndex = house.indexAtLocation(e.getX(), e.getY());
+				if (tabIndex < 0) {
+					return;
+				}
+				JPopupMenu popup = new JPopupMenu();
+				JMenuItem locateItem = new JMenuItem(I18n.getString("tab.locate"));
+				locateItem.addActionListener(new ActionListener() {
+					@Override
+					public void actionPerformed(ActionEvent event) {
+						locateTabInTree(tabIndex);
+					}
+				});
+				popup.add(locateItem);
+				popup.addSeparator();
+				JMenuItem closeLeftItem = new JMenuItem(I18n.getString("tab.closeLeft"));
+				closeLeftItem.addActionListener(new ActionListener() {
+					@Override
+					public void actionPerformed(ActionEvent event) {
+						closeTabsToLeft(tabIndex);
+					}
+				});
+				popup.add(closeLeftItem);
+				JMenuItem closeRightItem = new JMenuItem(I18n.getString("tab.closeRight"));
+				closeRightItem.addActionListener(new ActionListener() {
+					@Override
+					public void actionPerformed(ActionEvent event) {
+						closeTabsToRight(tabIndex);
+					}
+				});
+				popup.add(closeRightItem);
+				JMenuItem closeAllItem = new JMenuItem(I18n.getString("tab.closeAll"));
+				closeAllItem.addActionListener(new ActionListener() {
+					@Override
+					public void actionPerformed(ActionEvent event) {
+						closeAllTabs();
+					}
+				});
+				popup.add(closeAllItem);
+				popup.show(house, e.getX(), e.getY());
 			}
 		});
 
@@ -326,13 +377,81 @@ public class Model extends JSplitPane {
 		showWelcomeIfNoTabs();
 	}
 
-	private void collapseTreeNodeForOpenFile(OpenFile open) {
-		if (open == null || tree == null || tree.getModel().getRoot() == null) {
+	private void closeTabsToLeft(int tabIndex) {
+		if (tabIndex < 0 || tabIndex >= house.getTabCount()) {
 			return;
+		}
+		for (int i = tabIndex - 1; i >= 0; i--) {
+			closeOpenTab(i);
+		}
+	}
+
+	private void closeTabsToRight(int tabIndex) {
+		if (tabIndex < 0 || tabIndex >= house.getTabCount()) {
+			return;
+		}
+		for (int i = house.getTabCount() - 1; i > tabIndex; i--) {
+			closeOpenTab(i);
+		}
+	}
+
+	private void closeAllTabs() {
+		for (int i = house.getTabCount() - 1; i >= 0; i--) {
+			closeOpenTab(i);
+		}
+	}
+
+	private void locateTabInTree(int tabIndex) {
+		if (tabIndex < 0 || tabIndex >= house.getTabCount()) {
+			return;
+		}
+		Component component = house.getComponentAt(tabIndex);
+		if (!(component instanceof RTextScrollPane)) {
+			return;
+		}
+		Component view = ((RTextScrollPane) component).getViewport().getView();
+		if (!(view instanceof RSyntaxTextArea)) {
+			return;
+		}
+		OpenFile target = null;
+		for (OpenFile open : hmap) {
+			if (view.equals(open.textArea)) {
+				target = open;
+				break;
+			}
+		}
+		TreePath nodePath = findTreeNodePathForOpenFile(target);
+		if (nodePath == null && target != null && file != null
+				&& file.getPath().replace('\\', '/').equals(target.path)) {
+			DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree.getModel().getRoot();
+			if (root != null) {
+				nodePath = new TreePath(root.getPath());
+			}
+		}
+		if (nodePath == null) {
+			return;
+		}
+		house.setSelectedIndex(tabIndex);
+		expandTreePath(nodePath);
+		tree.setSelectionPath(nodePath);
+		tree.scrollPathToVisible(nodePath);
+		tree.requestFocusInWindow();
+	}
+
+	private void collapseTreeNodeForOpenFile(OpenFile open) {
+		TreePath nodePath = findTreeNodePathForOpenFile(open);
+		if (nodePath != null) {
+			tree.collapsePath(nodePath);
+		}
+	}
+
+	private TreePath findTreeNodePathForOpenFile(OpenFile open) {
+		if (open == null || tree == null || tree.getModel().getRoot() == null) {
+			return null;
 		}
 		String path = open.path;
 		if (path == null || path.isEmpty()) {
-			return;
+			return null;
 		}
 		DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree.getModel().getRoot();
 		Enumeration<TreeNode> nodes = root.depthFirstEnumeration();
@@ -360,10 +479,10 @@ public class Model extends JSplitPane {
 			if (path.equals(fullPath)
 					|| path.equals(StringUtilities.removeRight(fullPath, FilenameExtension.DOT_CLASS))
 					|| path.equals(StringUtilities.removeRight(fullPath, FilenameExtension.DOT_JAVA))) {
-				tree.collapsePath(new TreePath(node.getPath()));
-				return;
+				return new TreePath(node.getPath());
 			}
 		}
+		return null;
 	}
 
 	private String getName(String path) {

@@ -9,6 +9,8 @@
 		- Added AppleJavaExtensions dependency.
 		Modified by Sodinger on 2026-12-04:
 		- Added flatlaf dependency.
+		Modified by Sodinger on 2026-12-16:
+		- launch4j JRE range set to 11-27; compiler source/target remains 11.
 	-->
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>us.deathmarine</groupId>
@@ -234,7 +236,8 @@
 							<jre>
 								<!-- rsyntaxtextarea 4.0.2 及部分依赖为 Java 11 字节码，低于 11 的 JRE 会抛 UnsupportedClassVersionError -->
 								<minVersion>11</minVersion>
-								<maxVersion>25</maxVersion>
+								<!-- 允许运行在 Java 11 到 Java 27 -->
+								<maxVersion>27</maxVersion>
 								<!-- Debug > List JVM Classes needs access to java.lang.ClassLoader internals -->
 								<opts>
 									<opt>--add-opens=java.base/java.lang=ALL-UNNAMED</opt>

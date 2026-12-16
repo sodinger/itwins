@@ -1,6 +1,8 @@
 /*
  * Modified by Sodinger on 2026-12-06:
  * - Build the layout on contentPane so the dialog is not blank under FlatLaf.
+ * Modified by Sodinger on 2026-12-16:
+ * - Rebuild the dialog with BorderLayout/GridLayout and attach it to the main window.
  *
  * Modified by Sodinger on 2026-11-26:
  * - Made UI fields and constructor parameters final.
@@ -23,11 +25,9 @@ import com.strobel.decompiler.DecompilationOptions;
 import com.strobel.decompiler.DecompilerSettings;
 import com.strobel.decompiler.PlainTextOutput;
 
-import us.deathmarine.luyten.ConfigSaver;
-import us.deathmarine.luyten.MainWindow;
-import us.deathmarine.luyten.Model;
-
+import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.GridLayout;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
@@ -47,7 +47,6 @@ import java.util.jar.JarFile;
 import java.util.regex.Pattern;
 
 import javax.swing.*;
-import javax.swing.GroupLayout.Alignment;
 
 /**
  * 
@@ -83,6 +82,7 @@ public class FindAllBox extends JDialog {
 	private final MainWindow mainWindow;
 
 	public FindAllBox(final MainWindow mainWindow) {
+		super(mainWindow, "Find All", false);
 		this.setDefaultCloseOperation(HIDE_ON_CLOSE);
 		this.setHideOnEscapeButton();
 
@@ -144,51 +144,41 @@ public class FindAllBox extends JDialog {
 		JScrollPane listScroller = new JScrollPane(list, JScrollPane.VERTICAL_SCROLLBAR_ALWAYS,
 				JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
 
+		JPanel optionPanel = new JPanel(new GridLayout(0, 4, 8, 4));
+		optionPanel.add(mcase);
+		optionPanel.add(wholew);
+		optionPanel.add(regex);
+		optionPanel.add(classname);
+
+		JPanel inputPanel = new JPanel(new BorderLayout(8, 8));
+		inputPanel.add(label, BorderLayout.WEST);
+		inputPanel.add(textField, BorderLayout.CENTER);
+		inputPanel.add(findButton, BorderLayout.EAST);
+
+		JPanel topPanel = new JPanel(new BorderLayout(0, 8));
+		topPanel.add(inputPanel, BorderLayout.NORTH);
+		topPanel.add(optionPanel, BorderLayout.CENTER);
+
+		JPanel bottomPanel = new JPanel(new BorderLayout(0, 4));
+		bottomPanel.add(statusLabel, BorderLayout.NORTH);
+		bottomPanel.add(progressBar, BorderLayout.SOUTH);
+
+		JPanel contentPanel = new JPanel(new BorderLayout(8, 8));
+		contentPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+		contentPanel.add(topPanel, BorderLayout.NORTH);
+		contentPanel.add(listScroller, BorderLayout.CENTER);
+		contentPanel.add(bottomPanel, BorderLayout.SOUTH);
+		setContentPane(contentPanel);
+
 		Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
 		int width = (int) (screenSize.width * 0.35);
 		if (width < MIN_WIDTH) {
-		    width = MIN_WIDTH;
+			width = MIN_WIDTH;
 		}
-		final Dimension center = new Dimension(width, 500);
-		final int x = (int) (center.width * 0.2);
-		final int y = (int) (center.height * 0.2);
-		this.setBounds(x, y, center.width, center.height);
+		final Dimension size = new Dimension(width, 500);
+		this.setSize(size);
 		this.setResizable(false);
-
-		GroupLayout layout = new GroupLayout(getContentPane());
-		getContentPane().setLayout(layout);
-		layout.setAutoCreateGaps(true);
-		layout.setAutoCreateContainerGaps(true);
-
-		layout.setHorizontalGroup(
-				layout.createSequentialGroup().addComponent(label)
-						.addGroup(
-								layout.createParallelGroup(Alignment.LEADING).addComponent(statusLabel)
-										.addComponent(textField)
-										.addGroup(layout.createSequentialGroup()
-												.addGroup(layout.createParallelGroup(Alignment.LEADING)
-														.addComponent(mcase))
-										.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(wholew))
-										.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(regex))
-										.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(classname)))
-				.addGroup(layout.createSequentialGroup()
-						.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(listScroller)
-								.addComponent(progressBar))))
-				.addGroup(layout.createParallelGroup(Alignment.LEADING).addComponent(findButton))
-
-		);
-
-		layout.linkSize(SwingConstants.HORIZONTAL, findButton);
-		layout.setVerticalGroup(layout.createSequentialGroup()
-				.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(label).addComponent(textField)
-						.addComponent(findButton))
-				.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(mcase).addComponent(wholew)
-						.addComponent(regex).addComponent(classname))
-				.addGroup(layout.createParallelGroup(Alignment.LEADING)
-						.addGroup(layout.createSequentialGroup()
-								.addGroup(layout.createParallelGroup(Alignment.BASELINE).addComponent(listScroller))))
-				.addGroup(layout.createParallelGroup(Alignment.LEADING)).addComponent(statusLabel)
-				.addComponent(progressBar));
+		this.setLocationRelativeTo(mainWindow);
 		this.adjustWindowPositionBySavedState();
 		this.setSaveWindowPositionOnClosing();
 
@@ -348,8 +338,11 @@ public class FindAllBox extends JDialog {
 	}
 
 	public void showFindBox() {
-		this.setVisible(true);
-		this.textField.requestFocus();
+		if (!isVisible()) {
+			setVisible(true);
+		}
+		toFront();
+		SwingUtilities.invokeLater(() -> textField.requestFocusInWindow());
 	}
 
 	public void hideFindBox() {
